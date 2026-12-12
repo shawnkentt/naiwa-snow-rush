@@ -29,24 +29,77 @@ function blast(){
 }
 $('blast').onclick=blast;
 $('meter').onclick=$('power').onclick=blast;
+// Use a separate layout hash so choosing a fork never changes later daily rows.
+function layout(base){
+ return (Math.imul(g.seed+Math.floor(base/3000),2654435761)>>>16)
+}
 function eventRow(z){
- const n=Math.floor(z/3000),r=z-n*3000;
- // Reserve space for hand-authored runs. Advancing next also keeps generated ramps out.
- if(r>=445&&r<830){g.next=n*3000+830;return true}
- if(r>=1170&&r<1540){g.next=n*3000+1540;return true}
+ const n=Math.floor(z/3000),base=n*3000,r=z-base;
+ if(r>=445&&r<830){
+   // Keep enough space after a ramp to land, then leave the actual gate clear.
+   if(r<=515){
+     const at=Math.max(z,base+491);
+     const side=layout(base)%2?1:-1;
+     add('jump',at,side);add('duck',at,-side);
+     trail(at-13,0,5)
+   }
+   g.next=base+830;return true
+ }
+ if(r>=1170&&r<1540){
+   pursuitRows(base,z);
+   g.next=base+1540;return true
+ }
  if(r>=2900||n&&r<360){g.next=(n+(r>=2900?1:0))*3000+360;return true}
  return false
 }
-function attackRows(base,boss,risk){
- const count=boss?6:risk?4:2;
- const step=boss?47:risk?51:83;
+function chaseSide(base,i){return (layout(base)%2?1:-1)*(i%2?1:-1)}
+function pursuitRows(base,earliest){
+ const seed=layout(base),mirror=seed%2?1:-1;
+ if(earliest<=base+1210){
+   add('duck',base+1210,0);add('pine',base+1210,mirror);
+   trail(base+1198,-mirror,5)
+ }
+ for(let i=0;i<4;i++){
+   const start=base+1260+i*60,side=chaseSide(base,i);
+   // Centre stays clear for lane changes. If the ball targets it, the
+   // opposite edge is either open or traversable with a single jump/duck.
+   const edge=['man','ball','pine','hole'][(i+seed)%4];
+   const gate=['jump','duck','pine','cable'][(i+(seed>>2))%4];
+   if(start+16>=earliest&&courseSpeed(start)<38)add(i%2?'jump':'duck',start+16,side);
+   add(edge,start+49,side);
+   if(g.tuning.slalom||difficulty==='normal'&&i%2)add(gate,start+49,-side);
+ }
+}
+function pursuitGuide(base,i){
+ const z=base+1260+i*60+49,side=chaseSide(base,i);
+ const lane=g.ballLane===0?-side:0;
+ const obstacle=g.items.find(o=>o.z===z&&o.x===lane&&!o.gone&&OBSTACLES.has(o.k));
+ for(let j=-3;j<=1;j++){
+   const height=obstacle&&vault.has(obstacle.k)?.29+Math.max(0,1-(j*.4)**2):.29;
+   add('coin',z+j*4,lane,height)
+ }
+ g.items.sort((a,b)=>a.z-b.z)
+}
+function forkRows(base,risk){
+ const seed=layout(base),mirror=seed%2?-1:1;
+ const types=['jump','duck','pine','ball','hole','cable','man'];
+ const count=risk?5:3;
  for(let i=0;i<count;i++){
-   const z=base+(boss?60:61)+step*i;
-   const lane=(i+Math.floor(base/3000))%3-1;
-   if(boss||risk){
-     for(let x=-1;x<=1;x++)if(x!==lane) add(boss?['ball','man','pine','ball','man','ball'][i]:'man',z,x);
-   }else add('man',z,lane===1?-1:1);
+   const z=base+60+i*(risk?44:80);
+   const lane=mirror*(risk?[0,-1,0,1,0]:[-1,0,1])[i];
+   const others=[-1,0,1].filter(x=>x!==lane);
+   const first=(i+seed)%types.length;
+   add(types[first],z,others[(i+seed)%2]);
+   if(risk)add(types[(first+3)%types.length],z,others[1-(i+seed)%2]);
    trail(z-15,lane,risk?7:3,risk?3:5)
+ }
+ g.items.sort((a,b)=>a.z-b.z)
+}
+function bossRows(base){
+ for(let i=0;i<6;i++){
+   const z=base+60+47*i,lane=(i+Math.floor(base/3000))%3-1;
+   for(let x=-1;x<=1;x++)if(x!==lane)add(['ball','man','pine','ball','man','ball'][i],z,x);
+   trail(z-15,lane,3,5)
  }
  g.items.sort((a,b)=>a.z-b.z)
 }
@@ -54,12 +107,12 @@ function events(prev){
  const n=Math.floor(g.d/3000),r=g.d%3000,base=n*3000;
  const cross=m=>prev.d<base+m&&g.d>=base+m;
  if(cross(0)&&n){
-   attackRows(base,true,false);say('dudu');announce('巨型肥嘟嘟 · 躲过六轮！',1.15)
+   bossRows(base);say('dudu');announce('巨型肥嘟嘟 · 躲过六轮！',1.15)
  }
  if(n&&cross(326)){score(1500);chime();announce('击退肥嘟嘟 +1500 分',1.45)}
  if(cross(540)){
    const risk=g.pos>.5;
-   g.route=risk?'险峰':'缓坡';attackRows(base+540,false,risk);
+   g.route=risk?'险峰':'缓坡';forkRows(base+540,risk);
    announce(risk?'险峰 · 连续换道':'缓坡 · 安全路线',1)
  }
  if(cross(777)&&g.route==='险峰'){credit(12);announce('险峰通关 +12 星币',1);chime()}
@@ -67,7 +120,7 @@ function events(prev){
  if(r>=1260&&r<1500){
    const i=Math.floor((r-1260)/60);
    if(i!==g.volley){
-     g.volley=i;g.ballLane=g.dir;
+     g.volley=i;g.ballLane=g.dir;pursuitGuide(base,i);
      tone(100,44,.52,.22,'triangle');tone(320,180,.23,.1)
    }
    if(g.ballLane!==null&&(r-1260)%60>=50){
@@ -100,7 +153,7 @@ function statusText(){
  if(g.d>=3000&&r<326)return '肥嘟嘟  ·  第 '+Math.min(6,1+Math.floor(Math.max(0,r-13)/47))+' / 6 轮';
  if(r>=450&&r<540)return '左 / 中  缓坡     右  险峰 +12';
  if(r>=540&&r<777)return g.route;
- if(r>=1200&&r<1500)return '巨型雪球 · 换道！';
+ if(r>=1200&&r<1500)return '雪球追击 · 看前方，避红道';
  const {type,gain,cave}=climate(g);
  if(cave)return '山洞 · 注意近处';
  return gain>.15?['暴风雪','雷暴','极夜',g.seed%2?'横风 →':'← 横风'][type]:''
