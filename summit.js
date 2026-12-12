@@ -62,7 +62,7 @@ function alertMark(l,dir){
  if(dir){ctx.save();ctx.scale(dir,1);path('M'+(-r*.53)+' 0H'+(r*.52)+'M0 '+(-r*.48)+'L'+(r*.54)+' 0L0 '+(r*.48),null,'white',r*.27);ctx.restore()}
  else{box(-r*.13,-r*.64,r*.26,r*.87,'white',2);dot(0,r*.53,r*.14,'white')}
 }
-function drawHazard(o,z,t,x,y,l){
+function drawHazard(o,z,t,x,y,l,visibility=1){
  const k=o.k,left=z/courseSpeed(o.z);
  if(z>0&&left<2.4&&(o.to===undefined||o.locked)){
    const dest=o.to??o.x;
@@ -72,6 +72,8 @@ function drawHazard(o,z,t,x,y,l){
      ctx.save();ctx.translate(u,v-l*.25);alertMark(l,Math.sign(o.to-o.from));ctx.restore()
    }
  }
+ // Keep lane warnings above the mist.
+ ctx.globalAlpha*=visibility;
  ctx.translate(x,y);ctx.scale(l/200,l/200);
  if(k==='hole'||k==='pit'){
    const a=clamp((1.65-left)*1.35,.2,1);

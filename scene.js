@@ -241,14 +241,15 @@ function airTrail(g,x,y){
  }
  ctx.restore()
 }
-function obstacle(o,z,t){
+function obstacle(o,z,t,visibility=1){
 
  let [x,y,l]=project(z,o.x),k=o.k;ctx.save();ctx.globalAlpha=clamp((94-z)/22);
  // Behind the board, project toward the bottom of the view, not a fixed cutoff.
  y+=H*.016*Math.min(0,z)**2;
  if(k!=='ramp'&&y-l*1.2>H+20){ctx.restore();return}
  if(o.struck!==undefined)ctx.globalAlpha*=.76+.24*Math.cos((t-o.struck)*32);
- if(hazards[k]&&!['jump','duck','man'].includes(k)){drawHazard(o,z,t,x,y,l)}else if(animals[k]){
+ if(!hazards[k]||['jump','duck','man'].includes(k))ctx.globalAlpha*=visibility;
+ if(hazards[k]&&!['jump','duck','man'].includes(k)){drawHazard(o,z,t,x,y,l,visibility)}else if(animals[k]){
    const h=l*.55,cy=y-h*(.08+.05*Math.sin(t*5+o.z));
    dot(x,y,l*.29,'#3970be55',l*.06);
    drawTex(coin,x,y+l*.01,l*.58,l*.105);
@@ -345,6 +346,36 @@ function player(g,t){
  if(pose)dress(ctx,outfit,pose,hit?0:side*P*.026,-P*.05,w,h+offset,crouch||stunt,side<0);
  ctx.restore();ctx.globalAlpha=1
 }
+// Distance drives the banks so replay and revival keep the same visibility.
+function fogDensity(d){
+ if(d<=1500)return 0;
+ const strength=.52+.48*clamp((d-1500)/2000);
+ const wave=.5-.5*Math.cos(TAU*(d-1500)/640);
+ return strength*wave*wave*(3-2*wave)
+}
+function fogVisibility(z,speed,density){
+ // At least the last second of travel stays clear, even at full boost.
+ const near=Math.max(24,speed);
+ const x=clamp((z-near)/Math.min(38,91-near));
+ return 1-.97*density*x*x*(3-2*x)
+}
+function valleyFog(g,density){
+ const span=feet-horizon;
+ const skyFog=ctx.createLinearGradient(0,horizon-H*.27,0,horizon+span*.48);
+ skyFog.addColorStop(0,'#e4f3ff00');skyFog.addColorStop(.34,'#e4f3ffa6');
+ skyFog.addColorStop(.55,'#f0faff');skyFog.addColorStop(.76,'#e4f3ffdc');
+ skyFog.addColorStop(1,'#e4f3ff00');
+ ctx.save();ctx.globalAlpha=density;box(0,0,W,H,skyFog);
+ for(let i=0;i<5;i++){
+   const x=W*(mod(g.t*.045+i*.39,1.8)-.4);
+   const y=horizon+span*(.1+.11*Math.sin(i*4+g.t*.58));
+   ctx.save();ctx.translate(x,y);ctx.scale(W*.5,span*(.17+.04*(i%3)));
+   const wisp=ctx.createRadialGradient(0,0,0,0,0,1);
+   wisp.addColorStop(0,'#ffffffa0');wisp.addColorStop(1,'#ffffff00');
+   box(-1,-1,2,2,wisp);ctx.restore()
+ }
+ ctx.restore()
+}
 function render(g){
  let d=g.d,t=g.t;ctx.save();
  if(g.shake>0)ctx.translate(Math.sin(t*125)*g.shake*18,Math.cos(t*106)*g.shake*12);
@@ -358,11 +389,12 @@ function render(g){
  sky(t,d);road(d);if(g.stage===1)ice(d);carve(g);
  for(let i=19;i>=0;i--)scenery(i*5-mod(d,5),d);
  weather(g);
+ const fog=fogDensity(d);if(fog>.001)valleyFog(g,fog);
  for(let i=g.items.length-1;i>=0;i--){let o=g.items[i],z=o.z-d;
   if(o.k==="rear")continue;
   if(o.gone||z>94||z< -10)continue;
   if(z<0&&OBSTACLES.has(o.k))continue;
-  obstacle(o,z,t)
+  obstacle(o,z,t,fog?fogVisibility(z,g.speed,fog):1)
  }
  for(let p of g.fx){let a=p.life/p.max;ctx.globalAlpha=clamp(a*2);if(p.col==='gold')star(p.x,p.y,p.r*a,'#ffbf00');else dot(p.x,p.y,p.r*a,p.col)}
  ctx.globalAlpha=1;

@@ -225,7 +225,14 @@ function burst(num,col='white',up=0){
 function jump(big=false){
  g.hopBase=0;g.jumpAt=g.t;
  g.turnAt=null;g.duck=0;g.buffer=0;g.flip=big;g.duration=big?1.56:1.04;g.air=g.duration;burst(18);
- tone(big?290:240,big?1380:660,.24,.08);laugh(big?'air':'jump',big);
+ tone(big?290:240,big?1380:660,.24,.08);if(big&&g.t>=(g.nextRampVoice??0)&&!muted&&ac){
+   if(clips.gaga)say('gaga');
+   else{
+     const run=g,id=previewId;
+     decoded.gaga?.then(()=>{if(g===run&&mode==='play'&&id===previewId&&g.flip)say('gaga')})
+   }
+   g.nextRampVoice=g.t+20
+ }else laugh(big?'air':'jump',big);
  if(big&&g.t<TUTORIAL_END)announce('再上滑一次 · 双翻！',Math.min(.92,TUTORIAL_END-g.t))
 }
 function action(a){
