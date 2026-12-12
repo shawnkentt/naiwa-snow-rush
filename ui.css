@@ -230,3 +230,14 @@ html[lang=en] #closet strong,html[lang=en] #closet small{font-size:13px}
  html[lang=en] #region,html[lang=en] #chase{font-size:12px}
  html[lang=en] #bossMeter{font-size:10px}
 }
+#portal3d{display:inline-flex;align-items:center;gap:.32em;white-space:nowrap;font:900 clamp(13px,1.9vmin,18px)/1.35 system-ui;color:#10386c;background:linear-gradient(#fff598,#ffbc35);padding:.38em .72em;border:2px solid white;border-radius:24px;box-shadow:0 3px #994814;text-decoration:none;touch-action:manipulation}
+#portal3d svg{width:1.18em;height:1.18em;stroke-width:2;stroke-linejoin:round}
+#portal3d span{font-size:1.45em;line-height:.7}
+#portal3d:focus-visible{outline:3px solid #10386c;outline-offset:3px}
+#portal3d:active{transform:translateY(2px);box-shadow:0 1px #994814}
+@media(max-width:370px),(orientation:landscape) and (max-width:640px){
+ .league{gap:5px;max-width:96vw}
+ .league select{min-width:0}
+ #portal3d,#language{padding-inline:.55em}
+ #portal3d svg{display:none}
+}

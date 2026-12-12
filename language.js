@@ -1,6 +1,7 @@
 let english=false;
 try{english=localStorage.getItem('nw.language')==='en'}catch{}
 const englishUI={
+ "进入 3D": "Play 3D",
  "奶蛙酷跑 · 雪山大冒险": "Naiwa Snow Rush",
  "奶蛙酷跑 雪山大冒险": "Naiwa Snow Rush",
  "选择玩法": "Game mode",
