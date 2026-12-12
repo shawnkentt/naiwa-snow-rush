@@ -382,8 +382,22 @@ function hit(k='man'){
  else announce(g.chasing?'雪崩逼近  −13 m':'撞到了！  −1 ♥',.78);
  say('gajiao')
 }
+let burialTime=0;
+const reducedBurialMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function finish(){
- g.shownGap=g.gap;capture(true);hud();render(g);panel(true)
+ g.shownGap=g.gap;capture(true);hud();
+ if(g.chasing&&g.gap<=0){
+   touch=null;holding=false;burialTime=0;mode='buried';breeze();return
+ }
+ render(g);panel(true)
+}
+function advanceBurial(dt){
+ const reduced=reducedBurialMotion.matches;
+ burialTime+=dt;
+ const progress=clamp(burialTime/(reduced ? .28 : .92));
+ render(g);
+ if(progress>=1){panel(true);return}
+ drawBurial(progress,reduced)
 }
 // The avalanche matches normal skiing. Only a collision can shrink the lead.
 function escapeSpeed(){
@@ -591,6 +605,10 @@ addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
  let k=e.code,act={ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'}[k];
  if(k==='Tab')return;
+ if(mode==='buried'){
+   if(act||['Escape','KeyP','Enter','KeyF'].includes(k))e.preventDefault();
+   return
+ }
  if(k==='KeyF'&&mode==='play'){if(!e.repeat)blast();return}
  if(e.target.closest('button')&&(k==='Enter'||k==='Space'&&mode!=='play')&&e.target.matches(':focus-visible'))return;
  if(!act&&!['Escape','KeyP','Enter'].includes(k))return;
@@ -610,8 +628,9 @@ function loop(now){
  if(mode==='play'){
  // Keep each physics step at most one metre even when the run gets very fast.
  while(dt>0&&mode==='play'){let inc=Math.min(1/90,1/runSpeed(),dt);update(inc);dt-=inc}
- render(g);hud();breeze()
- }else if(mode==='replay')playFrame(dt);
+ if(mode!=='buried'){render(g);hud();breeze()}
+ }else if(mode==='buried')advanceBurial(dt);
+ else if(mode==='replay')playFrame(dt);
  else if(mode==='home'&&now-lastHome>32){ctx.clearRect(0,0,W,H);snow(now/1000);lastHome=now}
  requestAnimationFrame(loop)
 }

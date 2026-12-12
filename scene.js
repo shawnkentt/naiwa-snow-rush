@@ -497,6 +497,37 @@ function avalanche(g){
  }
  ctx.restore()
 }
+function drawBurial(progress,reduced){
+ const p=clamp(progress);
+ const lift=s=>clamp(s)*clamp(s)*(3-2*clamp(s));
+ const fade=1-lift((p-.70)/.30);
+ ctx.save();
+ if(reduced){
+   ctx.globalAlpha=.52*lift(p/.48)*fade;
+   box(0,0,W,H,'#d9edff');ctx.restore();return
+ }
+ const rise=lift(p/.63);
+ const wall=H*(.89-1.16*rise);
+ const size=Math.max(Math.min(W,H)*.37, W/11), stride=size*.57;
+ ctx.globalAlpha=fade;
+ box(0,Math.max(0,wall+size*.39),W,H,grad(0,wall,0,wall+H*.77,'#eaf8ff','#c3ddf7','#98bfe6'));
+ for(let row=0;row<2;row++){
+   let offset=(row*.42+Math.sin(p*6+row)*.19)*stride;
+   for(let x=-size;x<W+size;x+=stride){
+     let y=wall+row*size*.23+size*.12*Math.sin(x/size*3+p*12);
+     ctx.drawImage(plume,x+offset,y-size*.24,size*(1+row*.16),size*.78)
+   }
+ }
+ ctx.globalAlpha=fade*.85*lift(p/.13);
+ for(let i=0;i<Math.min(36,flakes.length);i++){
+   const [a,b,r]=flakes[i];
+   const drift=p*(.06+a*.10);
+   const x=(a+drift*(b<.5?-1:1))*W;
+   const y=wall+H*(.26*b-(.04+.35*b)*rise);
+   dot(x,y,1+r*(2+rise*3),'#fff')
+ }
+ ctx.restore()
+}
 function carve(g){
  let tracks=g.tracks;
  for(let i=1;i<tracks.length;i++){
