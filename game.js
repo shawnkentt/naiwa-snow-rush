@@ -123,8 +123,11 @@ function trail(z,lane,count,spacing=3.3){for(let j=0;j<count;j++)add('coin',z+j*
 // Keep the existing pace through 4 km, then keep gaining speed at the same rate.
 function lateProgress(d){return clamp((d-1000)/3000)}
 function courseSpeed(d){
- // Extreme starts fast, then gains speed at the existing late-game rate.
- if(g.tuning.startKmh)return g.tuning.startKmh/3.6+g.tuning.speed*26*g.tuning.lateGain*Math.max(0,d)/3000;
+ // Extreme starts fast and gains speed three times as fast as Standard's late-game curve.
+ if(g.tuning.startKmh){
+   const standard=levels.normal;
+   return g.tuning.startKmh/3.6+3*standard.speed*26*standard.lateGain*Math.max(0,d)/3000;
+ }
  const speedProgress=Math.max(0,(d-1000)/3000);
  return g.tuning.speed*Math.min(26,12+d*.017)*(1+g.tuning.lateGain*speedProgress)
 }

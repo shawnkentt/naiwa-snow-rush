@@ -166,6 +166,7 @@ const officerReady=officerImage.decode().then(()=>{
 function dress(c,key,pose,x,y,w,h,low,left){
  if(!pose)return;
  const laughing=pose===laughPose;
+ const leftProfile=left&&pose===frames[5];
  let old=brush;brush=c;c.save();c.translate(x,y);
  if(key==='race'&&officer&&!laughing){
    if(!left)c.scale(-1,1);
@@ -189,7 +190,16 @@ function dress(c,key,pose,x,y,w,h,low,left){
  else c.drawImage(pose,-w/2,-h,w,h);
  c.filter='none';
  if(laughing){c.translate(-.302*w,-.845*h);c.rotate(-.21);c.scale(w/198,h/218)}
- else c.translate(low?0:(left?-.093:-.076)*w,-h*(low?.83:.89));if(!laughing)c.scale(h/200,h/200);
+ else{
+   // The left-facing sprite is a separate crop: its crown and eyes sit right of center.
+   let headX=low?0:left?-.093:-.076,headY=low?.83:.89;
+   if(leftProfile&&(key==='noel'||key==='space'))headX=.11;
+   if(leftProfile&&(key==='cool'||key==='pink')){
+     headX=.057;
+     if(key==='cool')headY=.91;
+   }
+   c.translate(headX*w,-headY*h);c.scale(h/200,h/200)
+ }
  if(key==='noel'){
    path('M-27 -17Q-5 -69 46 -12Q15 -26 26 -13Z','#e52637','#a41b2f',2);
    box(-30,-21,59,12,'white',6);dot(46,-12,9,'#fff')
