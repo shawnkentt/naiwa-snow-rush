@@ -26,7 +26,10 @@
 <div id="choices" role="group" aria-label="选择玩法">
 <button id="classic"><svg><use href="#heart"/></svg>经典模式</button>
 <button id="avalanche"><svg><use href="#peaks"/></svg>雪崩追逐</button>
-</div><button class="primary" id="start"><svg><use href="#go"/></svg>开始游戏</button>
+</div>
+<div id="levels" role="group" aria-label="难度">
+<button id="easy">轻松</button><button id="normal">标准</button><button id="hard">极限</button></div>
+<button class="primary" id="start"><svg><use href="#go"/></svg>开始游戏</button>
 <div class="keys"><span><b>←</b><b>→</b> 换道</span><span><b>↑</b> 跳跃</span><span><b>↓</b> 下蹲</span></div>
 <div class="gestures"><span>左右滑换道</span><span>上滑跳跃</span><span>下滑下蹲</span></div></div>
 </div>
@@ -43,7 +46,7 @@
  <div id="fusion" hidden></div><div id="pack" hidden></div><div id="tip"></div>
  <div id="chase" hidden><svg><use href="#peaks"/></svg><span id="gap"></span><div id="safety"><div></div></div></div>
 </div>
-<nav><button id="settings" aria-label="难度与音效设置"><svg viewBox="0 0 24 24"><path d="M9.4 4 10 1.8h4l.6 2.2 2.5 1.4 2.3-.6 2 3.5-1.6 1.8v3.8l1.6 1.8-2 3.5-2.3-.6-2.5 1.4-.6 2.2h-4L9.4 20l-2.5-1.4-2.3.6-2-3.5 1.6-1.8v-3.8L2.6 8.3l2-3.5 2.3.6Z"/><circle cx="12" cy="12" r="3.4"/></svg></button><button id="volume" aria-label="关闭声音"><svg><use href="#sound"/></svg></button><button id="info" aria-label="玩法说明"><svg><use href="#help"/></svg></button><button id="stop" aria-label="暂停" hidden><svg><use href="#pause"/></svg></button></nav>
+<nav><button id="settings" aria-label="音效设置"><svg viewBox="0 0 24 24"><path d="M9.4 4 10 1.8h4l.6 2.2 2.5 1.4 2.3-.6 2 3.5-1.6 1.8v3.8l1.6 1.8-2 3.5-2.3-.6-2.5 1.4-.6 2.2h-4L9.4 20l-2.5-1.4-2.3.6-2-3.5 1.6-1.8v-3.8L2.6 8.3l2-3.5 2.3.6Z"/><circle cx="12" cy="12" r="3.4"/></svg></button><button id="volume" aria-label="关闭声音"><svg><use href="#sound"/></svg></button><button id="info" aria-label="玩法说明"><svg><use href="#help"/></svg></button><button id="stop" aria-label="暂停" hidden><svg><use href="#pause"/></svg></button></nav>
 <div id="cinema" hidden><b>回放</b><input aria-label="回放进度" id="timeline" type="range" min="0" max="1" step=".001" value="0"><button id="quarter" aria-label="切换四分之一倍速">1×</button><button id="done">退出</button></div>
 <div id="modal" hidden>
 <section id="store" hidden>
@@ -54,11 +57,7 @@
 </section>
 <section id="prefs" hidden>
 <button class="round" id="prefClose" aria-label="关闭设置"><svg><use href="#exit"/></svg></button>
-<h2>游戏设置</h2>
-<h3>滑行难度</h3>
-<div id="levels" role="group" aria-label="难度">
-<button id="easy">轻松</button><button id="normal">标准</button><button id="hard">极限</button></div>
-<p id="levelInfo"></p>
+<h2>音效设置</h2>
 <h3>奶蛙语音 <small>点击试听</small></h3>
 <div id="samples">
 <button id="hearNiu"><svg><use href="#go"/></svg>牛来<small>拾取起飞</small></button>
@@ -78,6 +77,7 @@
 <p>每枚星币充能 1 点，充满后开启 3 秒无敌冲刺。轻松和标准需 140 点，极限需 180 点。<br>紫色磁铁吸取三条道的星币，持续 6 秒。捡到长翅膀的牛来，奶蛙就能骑着它飞行 5 秒，空中也能换道和捡星币。</p>
 <p><strong>经典模式</strong>　撞到障碍掉一颗心，三颗用完结束。</p>
 <p><strong>雪崩追逐</strong>　撞上障碍会被追近 13 米。捡星币、翻转落地和冲刺都能拉开距离。被追上就结束。</p>
+<p><strong>原地复活</strong>　每次花费 100 星币，保留里程和得分，获得 2 秒保护。经典模式恢复 1 颗心，雪崩模式恢复 30 米领先距离。本局星币也可用来复活。</p>
 <p><strong>完美闪避</strong>　最后一刻跳、蹲或换道，连击 10 次解锁成就，每连击 50 次开启狂热。翻转提高得分倍率，撞击中断连击并重置倍率。</p>
 <p><strong>雪道预警</strong>　移动障碍锁定后，红色区域标记危险落点。听到双响喇叭，立刻换道躲开从背后冲来的失控车。躲开肥嘟嘟、雪地车、雪人、雪球和驯鹿。倒树与裂谷可以跳过，低空缆车可以蹲过。蓝冰湖换道会打滑。</p>
 <details><summary>九位伙伴与合体配方</summary><div id="roster"></div>
@@ -90,7 +90,11 @@
 <h2 id="outcome"></h2><div id="stat"></div>
 <div class="stats"><span><svg><use href="#coin"/></svg><b id="sum"></b></span><span><svg><use href="#cup"/></svg><b id="top"></b> m</span></div>
 <div id="tricks"></div><div id="summary"></div>
-<div id="recap"></div><button id="watch">回放</button><button class="primary" id="again"></button>
+<div id="recap"></div>
+<div id="secondLife" hidden>
+<button id="revive"><svg><use href="#coin"/></svg>100 星币复活</button>
+<small id="funds"></small>
+</div><button id="watch">回放</button><button class="primary" id="again"></button>
 <button id="back">返回首页</button>
 </section>
 </div>

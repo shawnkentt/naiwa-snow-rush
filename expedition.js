@@ -12,7 +12,7 @@ function expedition(){
  return {seed:Math.random()*500,stage:0,petBag:[],dogAt:0,eggHp:0,usedHop:false,hopBase:0,iceVel:0,
   fusion:'',fuseTime:0,zoom:0,combo:0,maxCombo:0,perfects:0,points:0,mult:1,fever:0,
   peril:false,scream:0,beat:0,closeCalls:0,lost:[],lastHit:'',lastHitT:-10,reason:'',rearAt:1100,duduVoice:-30,dodges:0,
-  medals:[],settled:false,lastFrame:-1,duckAt:-2,jumpAt:-2,moveAt:-2,fromLane:0}
+  medals:[],banked:0,lastFrame:-1,duckAt:-2,jumpAt:-2,moveAt:-2,fromLane:0}
 }
 function zoneAt(d){
  const n=Math.floor(d/500);

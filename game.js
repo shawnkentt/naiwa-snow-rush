@@ -15,7 +15,7 @@ const recordKey=()=> (chaseMode?'chaseBest':'best')+(difficulty==='normal'?'':'.
 function selectLevel(level){
  difficulty=level;save('level',level);
  for(let key of Object.keys(levels))$(key).setAttribute('aria-pressed',String(key===level));
- label('levelInfo',levels[level].desc);selectMode(chaseMode)
+ selectMode(chaseMode)
 }
 function selectMode(chase){
  chaseMode=chase;
@@ -27,7 +27,7 @@ function selectMode(chase){
 }
 $('classic').onclick=()=>selectMode(false);
 $('avalanche').onclick=()=>selectMode(true);
-selectMode(chaseMode);
+selectLevel(difficulty);
 const clips={},audioData={},decoded={};
 let wind,filter;
 function initWind(){
@@ -194,11 +194,11 @@ if(typeof familyReady!=='undefined'){
  Promise.allSettled([familyReady,ready,rivalReady,niuReady]).then(()=>{$('start').disabled=false})
 }
 $('settings').onclick=()=>{
- mode='prefs';selectLevel(difficulty);
+ mode='prefs';
  show('how',false);show('result',false);show('prefs',true);show('modal',true)
 };
 $('apply').onclick=$('prefClose').onclick=home;
-for(const name in levels)$(name).onclick=()=>selectLevel(name);
+for(const name in levels){$(name).title=levels[name].desc;$(name).onclick=()=>selectLevel(name)}
 for(const [key,file] of Object.entries({hearNiu:'niulai',hearFlight:'gaga',hearCrash:'gajiao',hearDudu:'dudu'})){
  $(key).onclick=async()=>{
    unlock();stopVoice();const id=previewId;
@@ -310,6 +310,7 @@ function closingSpeed(){
  return rate(g.d)-extra
 }
 function pursuit(dt){
+ if(g.t<g.reviveUntil)return;
  g.gap=clamp(g.gap-closingSpeed()*dt,0,50);
  pressure();
  g.shownGap+=(g.gap-g.shownGap)*Math.min(1,dt*6);
@@ -482,7 +483,7 @@ addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  let k=e.code,act={ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'}[k];
  if(k==='Tab')return;
- if(e.target.closest('button')&&k==='Enter'&&e.target.matches(':focus-visible'))return;
+ if(e.target.closest('button')&&(k==='Enter'||k==='Space'&&mode!=='play')&&e.target.matches(':focus-visible'))return;
  if(!act&&!['Escape','KeyP','Enter'].includes(k))return;
  e.preventDefault();if(e.repeat)return;
  if(mode==='replay'){if(k==='Escape'||k==='Enter')stopReplay();return}
