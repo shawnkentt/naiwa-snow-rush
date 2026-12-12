@@ -249,7 +249,7 @@ function arena(run){
      const s=Math.max(12,Math.min(23,l*.38));
      ctx.save();ctx.translate(x+lane*Math.max(0,s*1.75-l),y);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='900 '+s+'px sans-serif';
      box(-s*1.5,-s*1.65,s*3,s*1.5,danger?'#bd3d16':'#046467',s*.33);ctx.fillStyle='white';
-     ctx.fillText(danger?'+12':'缓坡',0,-s*.55);ctx.restore()
+     ctx.fillText(danger?'+12':english?'Easy':'缓坡',0,-s*.55);ctx.restore()
    }
  }
  if(run.bossActive){
@@ -441,3 +441,12 @@ function syncTheme(){
  const owner=g;
  src.onended=()=>{if(themeSource===src){themeSource=null;owner.themeDone=true}};src.start(0,offset)
 }
+
+indexLanguage();
+applyLanguage();
+$('language').onclick=()=>{
+ english=!english;
+ runaway=paintRunaway();
+ save('language',english?'en':'zh');
+ applyLanguage()
+};

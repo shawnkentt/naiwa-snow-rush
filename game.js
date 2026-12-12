@@ -106,7 +106,7 @@ function tone(f,to,len,vol=.09,type='sine',delay=0){
 function chime(){[523,659,784,1047].forEach((f,i)=>tone(f,f,.26,.12,'sine',i*.076))}
 function muteUI(){
  $('volume').querySelector('use').setAttribute('href',muted?'#mute':'#sound');
- $('volume').setAttribute('aria-label',muted?'开启声音':'关闭声音');if(output)output.gain.value=muted?0:.8;
+ $('volume').setAttribute('aria-label',translate(muted?'开启声音':'关闭声音'));if(output)output.gain.value=muted?0:.8;
 }
 muteUI();
 $('volume').onclick=()=>{unlock();muted=!muted;if(muted)stopVoice();syncTheme();save('muted',+muted);muteUI();if(!muted)tone(590,890,.2)};
@@ -216,11 +216,11 @@ function panel(ended){stopTheme();touch=null;holding=false;
  stopVoice();mode=ended?'end':'pause';let m=Math.floor(g.d),pb=!g.revived&&m>best;
 
  breeze();
- $('outcome').textContent=ended?(pb?'新纪录！':g.chasing?'被雪崩追上了':'奶蛙摔倒了'):'休息一下';
+ label('outcome',ended?(pb?'新纪录！':g.chasing?'被雪崩追上了':'奶蛙摔倒了'):'休息一下');
  label('summary',(g.revived?'已复活 · 不计纪录　':'')+g.tuning.title+'难度 · 坐骑最高叠到 '+g.peak+' 层');
  label('tricks',(g.chasing?'雪崩追逐':'经典模式')+'  ·  翻转 '+g.turns+' 圈  ·  双翻 '+g.doubles+' 次');
  $('stat').textContent=m+' m';$('sum').textContent=g.coins;$('top').textContent=best;
- $('again').textContent=ended?'再来一局':'继续游戏';
+ label('again',ended?'再来一局':'继续游戏');
  report(ended);
  let c=$('avatar').getContext('2d');c.clearRect(0,0,260,260);
  let f=frames[ended?4:3];if(f)c.drawImage(f,ended?-2:0,ended?5:11,274,290);
@@ -484,7 +484,7 @@ function update(dt){
  g.items=g.items.filter(o=>o.z>g.d-(o.k==='rear'?70:o.k==='ball'?ballRunout:10)&&!o.gone);if(g.next<g.d+112)populate();
  updatePulls(dt);resolveItems(prev);if(mode==='play')capture(false)
 }
-function label(id,v){if($(id).textContent!==String(v))$(id).textContent=v}
+function label(id,v){v=translate(v);if($(id).textContent!==String(v))$(id).textContent=v}
 function hud(){
  show('pack',g.rides.length>0);
  show('fusion',g.fuseTime>0);

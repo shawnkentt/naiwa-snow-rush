@@ -64,7 +64,7 @@ function alertMark(l,dir){
 }
 function drawHazard(o,z,t,x,y,l,visibility=1){
  const k=o.k,left=z/courseSpeed(o.z);
- if(z>0&&left<2.4&&(o.to===undefined||o.locked)){
+ if(k!=='dudu'&&z>0&&left<2.4&&(o.to===undefined||o.locked)){
    const dest=o.to??o.x;
    cStrip(z+1.35,Math.max(-.2,z-Math.min(z,5)),dest-.44,dest+.44,'rgba(255,35,67,'+(.28+.09*Math.sin(t*10))+')');
    if(o.to!==undefined&&o.x!==o.to){
@@ -231,7 +231,7 @@ function formation(x,y,t){
 }
 
 // The row stores the overtaking point. Negative depth starts below the board.
-const runaway=surface(300,240,c=>{
+const paintRunaway=()=>surface(300,240,c=>{
  for(const x of [19,217])box(x,148,64,90,'#122343',16);
  box(20,5,260,201,'#862138',40);
  box(25,3,250,188,grad(0,0,0,192,'#ffcc4c','#ff4621','#c11f28'),36);
@@ -243,10 +243,11 @@ const runaway=surface(300,240,c=>{
    box(x,145,79,37,'#691633',9);box(x+5,149,69,26,'#ff3042',6);
    box(x+9,153,61,9,'#ffecae',4)
  }
- box(100,146,100,43,'#ffda55',6);c.fillStyle='#402241';c.font='900 29px sans-serif';c.textAlign='center';c.fillText('失控',150,178);
+ box(100,146,100,43,'#ffda55',6);c.fillStyle='#402241';c.font='900 29px sans-serif';c.textAlign='center';c.fillText(english?'SOS':'失控',150,178);
  box(6,195,288,22,'#233957',10);
  for(let i=0;i<9;i++)path('M'+(23+i*31)+' 197h13l-10 17h-13Z','#ffcb3c')
 });
+let runaway=paintRunaway();
 function rearProjection(delta,eta,lane){
  const depth=delta<0?-Math.min(6,eta*8):delta*.83;
  const [x,y,l]=project(depth,lane);
@@ -261,7 +262,7 @@ function rearCar(o){
    const size=Math.min(L*.85,130);
    const y=feet-P*1.24;
    box(X-size*.5,y-size*.2,size,size*.36,'#af1727',10);
-   ctx.fillStyle='white';ctx.textAlign='center';ctx.font='900 '+size*.158+'px sans-serif';ctx.fillText('后车来袭',X,y+size*.035);
+   ctx.fillStyle='white';ctx.textAlign='center';ctx.font='900 '+size*.158+'px sans-serif';ctx.fillText(english?'CAR BEHIND':'后车来袭',X,y+size*.035,size*1.13);
    for(let j=0;j<3;j++){
      let b=Y-(j+mod(g.t*4,1))*L*.135;
      path('M'+(X-L*.16)+' '+b+'l'+L*.16+' '+(-L*.09)+' '+L*.16+' '+L*.09,null,'#fff',L*.042)
@@ -285,7 +286,7 @@ function rearBubble(o){
  const delta=g.d-o.z,eta=-delta/courseSpeed(o.z);
  if(eta>.57||delta>=64)return;
  const [x,y,l]=rearProjection(delta,eta,o.x);
- const line='你有这么好的车为什么不早点告诉我';
+ const line=english?'Why didn’t you tell me you had a car this nice?':'你有这么好的车为什么不早点告诉我';
  ctx.save();
  ctx.globalAlpha=clamp((.57-eta)/.12)*clamp((64-delta)/18);
  const font=clamp(Math.min(W*.042,H*.039),12,21);

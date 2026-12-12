@@ -33,7 +33,7 @@ function wardrobeUI(){
  const list=$('closet');list.innerHTML='';
  for(const [key,[name,price,color]] of Object.entries(wardrobe)){
    const b=document.createElement('button'),have=owned.has(key);
-   b.innerHTML='<canvas width="160" height="130"></canvas><strong>'+name+'</strong><small>'+(key===outfit?'已穿戴':have?'穿戴':price+' 星币')+'</small>';
+   b.innerHTML='<canvas width="160" height="130"></canvas><strong>'+translate(name)+'</strong><small>'+translate(key===outfit?'已穿戴':have?'穿戴':price+' 星币')+'</small>';
    const c=b.querySelector('canvas').getContext('2d');
    c.translate(80,118);c.scale(.53,.53);
    c.fillStyle=color;c.beginPath();c.roundRect(-116,-16,232,20,10);c.fill();
@@ -48,14 +48,14 @@ function wardrobeUI(){
    };
    list.append(b)
  }
- $('badges').innerHTML=Object.entries(trophies).map(([key,name])=>'<span class="'+(badges.has(key)?'got':'')+'">'+(badges.has(key)?'★ ':'☆ ')+name+'</span>').join('');
+ $('badges').innerHTML=Object.entries(trophies).map(([key,name])=>'<span class="'+(badges.has(key)?'got':'')+'">'+(badges.has(key)?'★ ':'☆ ')+translate(name)+'</span>').join('');
 }
 $('boutique').onclick=()=>{
  mode='store';show('modal',true);for(const id of ['result','how','prefs'])show(id,false);show('store',true);wardrobeUI();
  Promise.allSettled([familyReady,ready,officerReady]).then(()=>{if(mode==='store')wardrobeUI()})
 };
 $('shopClose').onclick=home;
-$('roster').innerHTML=Object.values(pets).map((s,i)=>'<div><b>'+s+'</b>'+skills[i]+'</div>').join('');
+function renderRoster(){ $('roster').innerHTML=Object.values(pets).map((s,i)=>'<div><b>'+translate(s)+'</b>'+translate(skills[i])+'</div>').join('') }
 let historyFrames=[],elapsed=0,slow=false;
 function capture(force){
  if(!force&&g.t-g.lastFrame<1/25)return;

@@ -217,3 +217,16 @@ details{text-align:left;font-size:15px}summary{cursor:pointer;padding:10px 0}
 @media(max-height:525px){#bossMeter{top:calc(var(--top) + 103px);bottom:auto;width:112px;padding:4px;font-size:11px}}
 #signature{position:absolute;inset-inline:0;bottom:max(7px,env(safe-area-inset-bottom));text-align:center;font:600 clamp(11px,1.5vmin,15px)/1.25 system-ui,sans-serif;letter-spacing:.045em;color:#234e77;text-shadow:0 1px 2px white,0 0 5px white;pointer-events:none}
 @media(orientation:portrait) and (max-height:740px){#launch{top:calc(76% - env(safe-area-inset-bottom)*.6)}}
+#language{font:800 clamp(13px,1.9vmin,18px) system-ui;color:#113f7c;padding:.38em .86em;border-radius:24px;background:linear-gradient(white,#d5efff);border:2px solid white;box-shadow:0 3px #0b3672}
+html[lang=en] #tip{white-space:normal;width:max-content;max-width:90vw}
+html[lang=en] #samples button{font-size:clamp(12px,3.6vw,16px);gap:6px}
+html[lang=en] #samples small{font-size:.8em}
+html[lang=en] #roster b{margin-right:.5em}
+html[lang=en] #closet strong,html[lang=en] #closet small{font-size:13px}
+@media(max-width:500px){
+ html[lang=en] #record{font-size:clamp(10px,2.85vw,14px);gap:3px}
+ html[lang=en] #record svg{display:none}
+ html[lang=en] #levels button,html[lang=en] #choices button{font-size:14px;padding-inline:3px}
+ html[lang=en] #region,html[lang=en] #chase{font-size:12px}
+ html[lang=en] #bossMeter{font-size:10px}
+}
