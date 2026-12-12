@@ -261,6 +261,7 @@ function airTrail(g,x,y){
  ctx.restore()
 }
 function obstacle(o,z,t,visibility=1){
+ if(o.k==='mini'){if(z> -1.5)missile(o,z,t);return}
 
  let [x,y,l]=project(z,o.x),k=o.k;ctx.save();ctx.globalAlpha=clamp((94-z)/22);
  // Behind the board, project toward the bottom of the view, not a fixed cutoff.

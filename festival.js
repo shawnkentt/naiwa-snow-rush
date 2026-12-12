@@ -36,20 +36,28 @@ function layout(base){
 function eventRow(z){
  const n=Math.floor(z/3000),base=n*3000,r=z-base;
  if(r>=445&&r<830){
-   // Keep enough space after a ramp to land, then leave the actual gate clear.
-   if(r<=515){
-     const at=Math.max(z,base+491);
-     const side=layout(base)%2?1:-1;
-     add('jump',at,side);add('duck',at,-side);
-     trail(at-13,0,5)
+   // Build the shared approach and exit before the player reaches the fork.
+   const sign=layout(base)%2?1:-1;
+   for(const [i,at] of [462,505,551,594].entries()){
+     if(base+at<z&&at<551)continue;
+     const low=i%2?'pine':'jump',high=i%2?'duck':'cable';
+     add(low,base+at,sign);add(high,base+at,-sign);
+     add(i%2?'jump':'duck',base+at,0);
+     trail(base+at-15,i%2?-sign:0,4,4)
    }
-   g.next=base+830;return true
+   g.pendingSection=[base+594,base+830];g.next=base+830;return true
  }
  if(r>=1170&&r<1540){
    pursuitRows(base,z);
    g.next=base+1540;return true
  }
- if(r>=2900||n&&r<360){g.next=(n+(r>=2900?1:0))*3000+360;return true}
+ if(r>=2900||n&&r<343){
+   const gate=(n+(r>=2900?1:0))*3000;
+   for(const offset of [-76,-33,13])if(offset===13||gate+offset>=z){
+     add('jump',gate+offset,-1);add('duck',gate+offset,0);add('ball',gate+offset,1)
+   }
+   g.pendingSection=[gate+13,gate+343];g.next=gate+343;return true
+ }
  return false
 }
 function chaseSide(base,i){return (layout(base)%2?1:-1)*(i%2?1:-1)}
@@ -65,7 +73,7 @@ function pursuitRows(base,earliest){
    // opposite edge is either open or traversable with a single jump/duck.
    const edge=['man','ball','pine','hole'][(i+seed)%4];
    const gate=['jump','duck','pine','cable'][(i+(seed>>2))%4];
-   if(start+16>=earliest&&courseSpeed(start)<38)add(i%2?'jump':'duck',start+16,side);
+   if(start+16>=earliest)add(i%2?'jump':'duck',start+16,side);
    add(edge,start+49,side);
    if(g.tuning.slalom||difficulty==='normal'&&i%2)add(gate,start+49,-side);
  }
@@ -82,23 +90,25 @@ function pursuitGuide(base,i){
 }
 function forkRows(base,risk){
  const seed=layout(base),mirror=seed%2?-1:1;
- const types=['jump','duck','pine','ball','hole','cable','man'];
- const count=risk?5:3;
+ const types=['jump','duck','pine','hole','cable'];
+ const count=risk?6:5;
  for(let i=0;i<count;i++){
-   const z=base+60+i*(risk?44:80);
-   const lane=mirror*(risk?[0,-1,0,1,0]:[-1,0,1])[i];
+   const z=base+93+i*(risk?32:40);
+   const lane=mirror*[0,-1,0,1,0,-1][i];
    const others=[-1,0,1].filter(x=>x!==lane);
-   const first=(i+seed)%types.length;
-   add(types[first],z,others[(i+seed)%2]);
-   if(risk)add(types[(first+3)%types.length],z,others[1-(i+seed)%2]);
-   trail(z-15,lane,risk?7:3,risk?3:5)
+   const action=i%2?'duck':'jump';
+   add(action,z,lane);
+   add(['ball','man'][(i+seed)%2],z,others[(i+seed)%2]);
+   add(risk?(i%2?'ball':'man'):types[(i+seed)%types.length],z,others[1-(i+seed)%2]);
+   for(let j=-3;j<=1;j++)add('coin',z+4*j,lane,.29+(action==='jump'?Math.max(0,1-j*j*.14):0))
  }
  g.items.sort((a,b)=>a.z-b.z)
 }
 function bossRows(base){
  for(let i=0;i<6;i++){
    const z=base+60+47*i,lane=(i+Math.floor(base/3000))%3-1;
-   for(let x=-1;x<=1;x++)if(x!==lane)add(['ball','man','pine','ball','man','ball'][i],z,x);
+   for(let x=-1;x<=1;x++)if(x!==lane)add('mini',z,x);
+   add(i%2?'duck':'jump',z,lane);
    trail(z-15,lane,3,5)
  }
  g.items.sort((a,b)=>a.z-b.z)
@@ -106,16 +116,20 @@ function bossRows(base){
 function events(prev){
  const n=Math.floor(g.d/3000),r=g.d%3000,base=n*3000;
  const cross=m=>prev.d<base+m&&g.d>=base+m;
+ if(cross(2900)){stopVoice();g.themeStart=g.t;syncTheme()}
  if(cross(0)&&n){
-   bossRows(base);say('dudu');announce('巨型肥嘟嘟 · 躲过六轮！',1.15)
+   bossRows(base);g.pendingSection=null;g.lastGate=base+295;announce('超人强 · 躲过六轮！',1.15)
  }
- if(n&&cross(326)){score(1500);chime();announce('击退肥嘟嘟 +1500 分',1.45)}
+ if(n)for(let i=0;i<6;i++)if(cross(47*i)){
+   tone(690,105,.32,.13,'triangle');tone(970,360,.21,.07,'sine',.06)
+ }
+ if(n&&cross(326)){score(1500);chime();announce('击退超人强 +1500 分',1.45)}
  if(cross(540)){
    const risk=g.pos>.5;
-   g.route=risk?'险峰':'缓坡';forkRows(base+540,risk);
-   announce(risk?'险峰 · 连续换道':'缓坡 · 安全路线',1)
+   g.route=risk?'险峰':'缓坡';forkRows(base+540,risk);g.pendingSection=null;g.lastGate=base+793;
+   announce(risk?'险峰 · 连续换道':'缓坡 · 跳蹲交替',1)
  }
- if(cross(777)&&g.route==='险峰'){credit(12);announce('险峰通关 +12 星币',1);chime()}
+ if(cross(799)&&g.route==='险峰'){credit(12);announce('险峰通关 +12 星币',1);chime()}
  if(cross(810))g.route='';
  if(r>=1260&&r<1500){
    const i=Math.floor((r-1260)/60);
@@ -149,8 +163,8 @@ function climate(run){
 }
 function statusText(){
  const r=g.d%3000;
- if(g.d>=2900&&r>=2900)return '前方 · 巨型肥嘟嘟';
- if(g.d>=3000&&r<326)return '肥嘟嘟  ·  第 '+Math.min(6,1+Math.floor(Math.max(0,r-13)/47))+' / 6 轮';
+ if(g.d>=2900&&r>=2900)return '前方 · 超人强';
+ if(g.d>=3000&&r<326)return '超人强  ·  第 '+Math.min(6,1+Math.floor(Math.max(0,r-13)/47))+' / 6 轮';
  if(r>=450&&r<540)return '左 / 中  缓坡     右  险峰 +12';
  if(r>=540&&r<777)return g.route;
  if(r>=1200&&r<1500)return '雪球追击 · 看前方，避红道';
@@ -216,9 +230,9 @@ function arena(run){
    }
  }
  if(d>=3000&&r<326){
-   const h=Math.min(H*.226,L*1.6),x=W*.5+Math.sin(r/47*Math.PI)*L*.66,y=horizon+H*.084+Math.sin(t*6)*7;
+   const [x,y,h]=bossOrigin(t,r);
    ctx.save();ctx.translate(x,y);ctx.rotate(.09*Math.sin(t*5));
-   drawTex(rival||man,0,0,h*.82,h);
+   drawTex(strongSprite,0,0,h*.70,h);
    ctx.restore();
    for(let i=0;i<6;i++)box(W*.5+(i-3)*h*.18,horizon-H*.158,h*.16,h*.04,r<60+47*i?'#ff3754':'#58263f',3)
  }
@@ -352,3 +366,97 @@ $('daily').onclick=()=>{
  daily=!daily;$('daily').setAttribute('aria-pressed',String(daily));
  label('daily',daily?'✓ 今日赛道':'每日挑战');selectMode(chaseMode)
 };
+
+// Clip the two supplied screenshots in source coordinates. Rebuild the crest
+// above the mask where the screenshot caption covers the hair.
+let strongSprite,miniSprite;
+const strongImage=loadImg('strong.webp'),miniImage=loadImg('mini.webp');
+const strongReady=strongImage.decode().then(()=>{
+ strongSprite=surface(480,690,c=>{
+   c.scale(.5,.5);c.translate(-216,-144);c.save();
+   c.clip(new Path2D('M443 245L410 207L470 211L438 173H781L755 256Q839 260 825 346L841 366Q951 324 1001 532C1021 564 1080 563 1084 603Q1182 690 1138 758Q1040 897 897 832Q805 918 690 962L683 1013Q752 1051 786 1141Q847 1149 845 1254Q861 1303 864 1321L852 1467Q830 1540 762 1520Q716 1504 793 1315Q797 1285 752 1246L575 1182L528 1115L508 1124Q503 1148 469 1174L406 1267Q342 1318 332 1249Q329 1218 362 1193L417 1133Q372 1089 377 1023L355 980L370 897L339 852Q215 767 246 724L288 631Q313 594 384 560Q317 505 362 416L362 365L341 370L362 290Q393 240 443 245Z M730 599L782 630L894 608L774 566Z'));
+   c.drawImage(strongImage,0,0);c.restore();
+   const crest=c.createLinearGradient(550,150,580,277);
+   crest.addColorStop(0,'#eb7741');crest.addColorStop(1,'#a9361f');
+   c.fillStyle=crest;c.fill(new Path2D('M495 234L371 150L555 207L596 145L639 214L757 151L733 237Q604 255 495 234Z'))
+ })
+});
+const miniReady=miniImage.decode().then(()=>{
+ miniSprite=surface(455,494,c=>{
+   c.scale(.33,.33);c.translate(-145,-40);
+   c.clip(new Path2D('M293 334Q347 204 421 178Q539 36 740 68Q844 47 940 66Q1134 32 1242 175Q1357 244 1375 346Q1483 450 1422 534L1440 644Q1527 783 1484 916Q1440 1047 1236 1186L1246 1249Q1321 1350 1196 1369L1156 1330Q1110 1459 888 1462L590 1448L506 1330Q416 1409 381 1309L428 1183Q161 1048 159 850Q151 742 215 648L234 526Q158 457 293 334Z'));
+   c.drawImage(miniImage,0,0)
+ })
+});
+function bossOrigin(t,r){
+ const h=Math.min(H*.216,L*1.6);
+ return [W*.5+Math.sin(r/47*Math.PI)*L*.66,horizon+H*.084+Math.sin(t*6)*7,h]
+}
+function missile(o,z,t){
+ if(z>60)return;
+ const f=clamp(1-z/60),p=f*f*(2-f);
+ const [sx,sy,h]=bossOrigin(t,g.d%3000);
+ const [tx,ty]=project(0,o.x);
+ const x=sx+(tx-sx)*p,y=sy-h*.49+(ty-L*.42-sy+h*.49)*p-H*.063*Math.sin(f*Math.PI);
+ const size=L*(.19+.64*p);
+ ctx.save();
+ if(z>0&&z<=47&&!o.gone){
+   cStrip(Math.max(.5,z*.65),-1,o.x-.4,o.x+.4,'#fa224740');
+   ctx.strokeStyle='#ff552f';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(tx,ty,L*.37,L*.095,0,0,TAU);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-size*.26,y-size*1.27);ctx.lineTo(x+size*.24,y-size*.32);ctx.fillStyle='#ff9829a8';ctx.fill()
+ }
+ ctx.translate(x,y);ctx.rotate(.3*Math.sin(t*12+o.x));
+ dot(0,0,size*.55,'#ff962399');dot(0,0,size*.49,'#fff6df');
+ if(miniSprite)ctx.drawImage(miniSprite,-size*.46,-size*.49,size*.92,size);
+ ctx.restore()
+}
+if(typeof familyReady!=='undefined'){
+ $('start').disabled=true;
+ Promise.allSettled([familyReady,ready,rivalReady,niuReady,laughReady,strongReady,miniReady]).then(()=>{$('start').disabled=false})
+}
+// Fill transitions once, during generation. Cleared obstacles must never respawn.
+function coverCourse(first){
+ const groups=new Map();
+ for(const o of g.items.slice(first)){
+   if((!OBSTACLES.has(o.k)||o.k==='rear')&&o.k!=='ramp')continue;
+   if(!groups.has(o.z))groups.set(o.z,[]);
+   groups.get(o.z).push(o)
+ }
+ for(const z of [...groups.keys()].sort((a,b)=>a-b)){
+   const row=groups.get(z),prev=g.lastGate||0;
+   const pending=g.pendingSection;
+   if(pending&&z>pending[0]&&z<pending[1])continue;
+   const gap=z-prev;
+   const steps=Math.ceil(gap/48);
+   for(let i=1;i<steps;i++){
+     const at=prev+i*gap/steps;
+     if(pending&&at>pending[0]&&at<pending[1])continue;
+     add('jump',at,-1);add('duck',at,0);add(i%2?'pine':'duck',at,1)
+   }
+   if(z>prev)g.lastGate=z;
+   const mover=row.find(o=>o.to!==undefined);
+   for(const x of [-1,0,1]){
+     if(row.some(o=>(o.to??o.x)===x))continue;
+     const kind=row.some(o=>o.k==='ramp')&&x===1?'jump':'duck';
+     g.items.push({k:kind,x,z,gate:true,follow:!!mover})
+   }
+ }
+}
+let themeSource;
+function stopTheme(){
+ if(themeSource){themeSource.stop();themeSource=null}
+}
+function syncTheme(){
+ stopTheme();
+ if(!ac||mode!=='play'||g.themeStart===undefined||muted)return;
+ const offset=g.t-g.themeStart;
+ if(!clips.theme){
+   const run=g;
+   decoded.theme?.then(()=>{if(g===run&&clips.theme)syncTheme()});
+   return
+ }
+ if(offset>=clips.theme.duration)return;
+ const src=themeSource=ac.createBufferSource(),amp=ac.createGain();
+ src.buffer=clips.theme;amp.gain.value=.78;src.connect(amp).connect(output);
+ src.onended=()=>{if(themeSource===src)themeSource=null};src.start(0,offset)
+}

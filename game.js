@@ -49,6 +49,7 @@ function breeze(){
 for(let name of ['jump','duck','air','gaga','gajiao','dudu','niulai']){
  audioData[name]=fetch(name+'.wav').then(x=>x.arrayBuffer());
 }
+audioData.theme=fetch('strong.mp3').then(x=>x.arrayBuffer());
 function unlock(){
  if(!ac){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -74,7 +75,7 @@ function laugh(name,force=false){
  if(!ac||muted||(!force&&ac.currentTime-lastVoice<1.12))return;
  if(!clips[name])return;
  clearLaugh();if(voice){voice.onended=null;voice.stop()}lastVoice=ac.currentTime;voice=ac.createBufferSource();voice.buffer=clips[name];
- let amp=ac.createGain();amp.gain.value=.58;voice.connect(amp).connect(output);voice.start();
+ let amp=ac.createGain();amp.gain.value=themeSource?.14:.58;voice.connect(amp).connect(output);voice.start();
  if(['air','jump','duck'].includes(name)){
    if(mode==='play')g.laughUntil=g.t+clips[name].duration;
    if(mode==='home'&&laughPose){
@@ -94,7 +95,7 @@ function muteUI(){
  $('volume').setAttribute('aria-label',muted?'开启声音':'关闭声音');if(output)output.gain.value=muted?0:.8;
 }
 muteUI();
-$('volume').onclick=()=>{unlock();muted=!muted;if(muted)stopVoice();save('muted',+muted);muteUI();if(!muted)tone(590,890,.2)};
+$('volume').onclick=()=>{unlock();muted=!muted;if(muted)stopVoice();syncTheme();save('muted',+muted);muteUI();if(!muted)tone(590,890,.2)};
 const TUTORIAL_END=10, FLIGHT_TIME=5, MAGNET_TIME=6, CHARGE=140, WAVE_RANGE=60;
 const OBSTACLES=new Set(Object.keys(hazards));
 const isPower=k=>k==='fly'||k==='magnet';
@@ -121,6 +122,7 @@ function placeReward(z,gap,type,lane){
  g.rewardAt=at+g.tuning.spacing*(1+randomTrack()*.22)
 }
 function populate(){
+ const first=g.items.length;
  while(g.next<g.d+112){
  if(eventRow(g.next))continue;
  let z=g.next,i=g.row++,v=courseSpeed(z),lane=g.last;
@@ -163,7 +165,7 @@ function populate(){
  if(type!=='rear'&&(type!=='pit'||z<=1200))placeReward(z,gap,type,lane);
  g.last=lane;g.next+=gap;
  }
- g.items.sort((a,b)=>a.z-b.z)
+ coverCourse(first);g.items.sort((a,b)=>a.z-b.z)
 }
 function show(id,yes){$(id).hidden=!yes}
 function scene(home){
@@ -191,9 +193,9 @@ function stopVoice(){
  previewId++;clearTimeout(queued);reservedUntil=0;
  if(voice){voice.onended=null;voice.stop();voice=null}
  lastVoice=-5;
- for(const btn of ['hearFlight','hearCrash','hearDudu','hearNiu'])$(btn).classList?.remove?.('playing')
+ for(const btn of ['hearBoss','hearFlight','hearCrash','hearDudu','hearNiu'])$(btn).classList?.remove?.('playing')
 }
-function panel(ended){touch=null;holding=false;
+function panel(ended){stopTheme();touch=null;holding=false;
  stopVoice();mode=ended?'end':'pause';let m=Math.floor(g.d),pb=!g.revived&&m>best;
 
  breeze();
@@ -208,24 +210,20 @@ function panel(ended){touch=null;holding=false;
  show('prefs',false);show('modal',true);show('result',true);show('how',false);
  if(ended&&pb){chime();queued=setTimeout(()=>{if(mode==='end')laugh('air',true)},1900)}
 }
-function resume(){unlock();mode='play';hud();show('modal',false);last=performance.now()}
+function resume(){unlock();mode='play';syncTheme();hud();show('modal',false);last=performance.now()}
 function home(){if(mode==='end')recordScore();show('ranking',false);if(mode==='pause')settle();mode='home';selectMode(chaseMode);breeze();stopVoice();scene(true);ctx.clearRect(0,0,W,H)}
 $('back').onclick=home;$('again').onclick=()=>mode==='pause'?resume():start();
 $('stop').onclick=()=>{if(mode==='play')panel(false)};
 $('info').onclick=()=>{mode='how';show('prefs',false);show('modal',true);show('result',false);show('how',true)};
 $('close').onclick=$('learn').onclick=home;
 $('start').onclick=start;
-if(typeof familyReady!=='undefined'){
- $('start').disabled=true;
- Promise.allSettled([familyReady,ready,rivalReady,niuReady,laughReady]).then(()=>{$('start').disabled=false})
-}
 $('settings').onclick=()=>{
  mode='prefs';
  show('how',false);show('result',false);show('prefs',true);show('modal',true)
 };
 $('apply').onclick=$('prefClose').onclick=home;
 for(const name in levels){$(name).title=levels[name].desc;$(name).onclick=()=>selectLevel(name)}
-for(const [key,file] of Object.entries({hearNiu:'niulai',hearFlight:'gaga',hearCrash:'gajiao',hearDudu:'dudu'})){
+for(const [key,file] of Object.entries({hearBoss:'theme',hearNiu:'niulai',hearFlight:'gaga',hearCrash:'gajiao',hearDudu:'dudu'})){
  $(key).onclick=async()=>{
    unlock();stopVoice();const id=previewId;
    if(muted){muted=false;save('muted',0);muteUI()}
