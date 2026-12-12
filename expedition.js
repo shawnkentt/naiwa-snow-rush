@@ -2,7 +2,7 @@
 const zones=['晴雪山麓','蓝冰湖','雪松峡谷','晚霞小镇','极光山口','白风暴'];
 const pets={dog:'奶狗',egg:'奶蛋',cat:'奶猫',bunny:'奶兔',hen:'奶鸡',mouse:'奶鼠',bean:'奶豆',fish:'奶鱼',puff:'奶屁'};
 const DOG_INTERVAL=60;
-const skills=['每 60 秒冲刺','能挡两次撞击','吸附邻道星币','空中再跳一次','按住上滑或跳跃键滑翔','星币翻倍','缩小身体和碰撞范围','冰面提速，换道更稳','上场时充能 20%'];
+const skills=['每 60 秒增加 20% 笑气','能挡两次撞击','吸附邻道星币','空中再跳一次','按住上滑或跳跃键滑翔','星币翻倍','缩小身体和碰撞范围','冰面提速，换道更稳','上场时笑气 +20%'];
 const hazards={rear:'失控车',jump:'木栏',duck:'横杆',man:'雪人',dudu:'肥嘟嘟',deer:'驯鹿',car:'雪地车',ball:'滚雪球',cable:'低空缆车',pine:'倒松',hole:'碎冰',pit:'断崖'};
 const vault=new Set(['jump','pine','hole','pit']),moving=new Set(['deer','car','cable','dudu']);
 const riding=k=>g.rides.includes(k);
@@ -93,7 +93,7 @@ function moveObjects(){
 function pressure(){
  if(g.gap<5)g.peril=true;
  if(g.peril&&g.gap>=10){
-   g.peril=false;g.closeCalls++;g.points+=500;earn('escape');announce('绝境反击  +500',1.1);chime()
+   g.peril=false;g.closeCalls++;const bonus=score(500);earn('escape');announce('绝境反击  +'+bonus,1.1);chime()
  }
  if(g.gap<1&&g.t>=g.scream){g.scream=g.t+6;laugh('air',true);tone(530,1600,.38,.13,'triangle')}
  if(g.gap>=30||g.t<g.beat)return;
@@ -106,12 +106,12 @@ function pressure(){
 function fuse(){
  if(g.fuseTime)return;
  const trio=(...keys)=>keys.every(riding);
- let name=trio('puff','bunny')?'洲际弹道奶蛙':trio('dog','hen','egg')?'奶家战机':trio('cat','mouse','bean')?'超级吸金':g.rides.length===3?'奶家集结 · 充能 20%':'';
+ let name=trio('puff','bunny')?'洲际弹道奶蛙':trio('dog','hen','egg')?'奶家战机':trio('cat','mouse','bean')?'超级吸金':g.rides.length===3?'奶家集结 · 笑气 +20%':'';
  if(!name)return;
- g.fusion=name;g.fuseTime=5;g.zoom=.75;g.points+=600;
+ g.fusion=name;g.fuseTime=5;g.zoom=.75;score(600);
  if(name==='超级吸金')g.magnet=8;
  else if(name==='奶家战机'||name==='洲际弹道奶蛙')activate('fly');
- else chargeRush(g.charge/5);
+ else addJoy(g.charge/5);
  earn('form');chime();burst(35,'gold',.6);announce(name+'！',1.5)
 }
 let holding=false;
@@ -120,8 +120,8 @@ function tickExtras(dt){
  if(g.stage!==stage){g.stage=stage;announce(zones[stage],1.15)}
  if(g.d>=3000)earn('tour');
  for(const k of ['fever','fuseTime','zoom'])g[k]=Math.max(0,g[k]-dt);
- if(riding('dog')&&g.t>=g.dogAt&&!g.boost&&!g.fly){
-   g.dogAt=g.t+DOG_INTERVAL;g.boost=1.15;burst(16,'gold');announce('奶狗冲刺',.68)
+ if(riding('dog')&&g.t>=g.dogAt&&!g.fly){
+   g.dogAt=g.t+DOG_INTERVAL;announce('奶狗助笑 +20%',.75);addJoy(g.charge/5);burst(16,'gold')
  }
  if(stage===1&&!riding('fish')&&!g.fly&&!g.air){
    g.iceVel+=((g.dir-g.pos)*235-24*g.iceVel)*dt;
@@ -132,16 +132,17 @@ function tickExtras(dt){
  moveObjects()
 }
 function passed(o){
- if(o.struck!==undefined||g.boost||g.fly||g.shield||g.immune||g.flip)return;
+ if(o.struck!==undefined||g.fly||g.shield||g.immune||g.flip)return;
  const x=o.to??o.x,dist=Math.abs(x-g.pos);
  if(o.k==='dudu'&&dist>.55){g.dodges++;earn('dodge')}
  const late=dist<.51&&(vault.has(o.k)?g.t-g.jumpAt<.34:(o.k==='duck'||o.k==='cable')&&g.t-g.duckAt<.30);
  const skim=Math.abs(x-g.fromLane)<.5&&g.t-g.moveAt<.28&&dist>.5;
  if((!late&&!skim)||o.z===g.scoredRow)return;
  g.scoredRow=o.z;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.perfects++;
- g.points+=100*g.mult;escapeBy(2.5);burst(10,'gold',.48);tone(780,1520,.24);
+ score(100*g.mult);escapeBy(2.5);burst(10,'gold',.48);tone(780,1520,.24);
  if(g.combo===10)earn('perfect');
+ addJoy(5);
  if(g.combo%50===0){
-   g.fever=RUSH;g.boost=RUSH;chime();announce(g.combo+' 连完美 · 狂热冲刺',1.15)
+   if(g.fever!==BONUS_TIME)startBonus();announce(g.combo+' 连完美 · 双倍得分',1.15)
  }else announce('完美 ×'+g.combo,.55)
 }

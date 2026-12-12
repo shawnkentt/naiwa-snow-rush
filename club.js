@@ -22,7 +22,7 @@ $('revive').onclick=()=>{
  if(g.chasing){g.gap=g.shownGap=30;g.peril=false}
  else g.lives=1;
  Object.assign(g,{shield:2,reviveUntil:g.t+2,immune:0,shake:0,air:0,fly:0,alt:0,duck:0,flip:false,turnAt:null,
-   boost:0,fever:0,fuseTime:0,zoom:0,buffer:0,usedHop:false,iceVel:0,pos:g.dir,
+   fever:0,fuseTime:0,zoom:0,buffer:0,usedHop:false,iceVel:0,pos:g.dir,
    lastHit:'',lastHitT:-10,reason:'',combo:0,mult:1,fx:[],tracks:[],lastFrame:-1});
  historyFrames=[];resume();chime();announce('复活成功 · 保护 2 秒',1.3);
  capture(true);hud();render(g)

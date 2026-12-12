@@ -190,3 +190,7 @@ details{text-align:left;font-size:15px}summary{cursor:pointer;padding:10px 0}
 @media(max-height:715px) and (orientation:portrait){#launch{top:calc(80% - env(safe-area-inset-bottom)*.5)}#art{height:42vh;top:46%}#launch .gestures,#launch .keys{display:none}}
 @media(max-height:590px) and (orientation:landscape){#launch{top:68%;gap:6px}#launch .gestures,#launch .keys{display:none}#brand{top:26%;width:min(40vw,60vh)}#levels button{height:1.75em}}
 @media(max-height:790px){#result{margin:0;padding:14px 18px}#avatar{display:none}#stat{font-size:34px}}
+#art.laughing{background-image:var(--laugh-pose);background-size:auto 78%;background-position:76% 54%;animation:chuckle .21s ease-in-out infinite alternate}
+@media(max-aspect-ratio:1/1){#art.laughing{background-position:50% 48%;background-size:auto 90%}}
+@keyframes chuckle{from{background-position-y:44%}to{background-position-y:60%}}
+@media(prefers-reduced-motion:reduce){#art.laughing{animation:none}}

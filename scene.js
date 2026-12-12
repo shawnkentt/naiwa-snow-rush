@@ -23,6 +23,25 @@ const niuReady=bullImage.decode().then(()=>{
    c.putImageData(im,0,0)
  })
 });
+// Trace the supplied laughing pose in screenshot coordinates, omitting gallery controls.
+// The screenshot ends above the feet, so draw the boots behind the torso.
+const laughSource=loadImg('laugh.webp');
+let laughPose;
+const laughReady=laughSource.decode().then(()=>{
+ laughPose=surface(510,620,c=>{
+   c.scale(.37,.37);c.translate(-80,30);
+   for(const x of [550,1110]){
+     const foot=c.createLinearGradient(0,1320,0,1610);
+     foot.addColorStop(0,'#e8ad55');foot.addColorStop(.72,'#bb813c');foot.addColorStop(1,'#554123');
+     c.fillStyle=foot;c.beginPath();c.ellipse(x,1450,168,165,0,0,TAU);c.fill();
+     const boot=c.createRadialGradient(x-85,1548,8,x-60,1610,126);boot.addColorStop(0,'#98774c');boot.addColorStop(1,'#513821');c.fillStyle=boot;c.beginPath();c.ellipse(x-52,1580,176,55,-.07,0,TAU);c.fill()
+   }
+   c.save();
+   const outline=new Path2D('M387 7 Q558 -12 735 130 C934 194 1020 241 1101 354 C1188 476 1262 600 1325 727 C1414 897 1465 1068 1391 1221 C1310 1392 1103 1463 868 1435 Q561 1439 422 1315 L308 1161 C150 1046 85 921 148 697 Q201 505 293 424 Q151 306 195 167 Q225 62 387 7 Z');
+   c.clip(outline);c.drawImage(laughSource,0,0);c.restore()
+ });
+ $('art').style.setProperty('--laugh-pose','url('+laughPose.toDataURL()+')')
+});
 const alps=loadImg('alps.webp'),frames=[];
 function surface(w,h,draw){let a=document.createElement('canvas');a.width=w;a.height=h;brush=a.getContext('2d');draw(brush);brush=ctx;return a}
 // Select the pose inside each supplied screenshot and key out the neutral backdrop when loading.
@@ -300,7 +319,7 @@ function player(g,t){
    ctx.globalAlpha=g.shield?.76:.48;
    ctx.beginPath();ctx.ellipse(x,y-.43*P,P*.60,P*(g.shield?.66:.20),0,0,TAU);ctx.stroke();ctx.restore()
  }
- if(g.boost>0){
+ if(g.fever>0){
  let halo=ctx.createRadialGradient(x,y-P*.5,P*.13,x,y-P*.5,P*.96);halo.addColorStop(0,'#fff484e6');halo.addColorStop(1,'#ffb40000');dot(x,y-P*.5,P*.96,halo)
  }
  ctx.save();ctx.translate(x,y-P*.41);ctx.rotate(spin+(g.dir-g.pos)*.26+(g.air?-.17*side:Math.sin(t*4)*.036));ctx.translate(0,P*.41);
@@ -339,6 +358,13 @@ function player(g,t){
    else{let scale=1-.10*count;h*=scale;w*=scale*.87}
    ctx.translate(g.rides[count-1]==='dog'&&!crouch?P*.045:0,base+P*.067)
  }
+ if(laughPose&&t<g.laughUntil&&!hit){
+   const beat=Math.sin(31*(g.laughUntil-t));
+   ctx.save();if(side>0)ctx.scale(-1,1);
+   ctx.rotate(-.045*beat);
+   dress(ctx,outfit,laughPose,0,-P*.05,h*(crouch?1.13:.86),h*(.94+.045*beat),crouch,true);
+   ctx.restore();ctx.restore();ctx.globalAlpha=1;return
+ }
  const stunt=g.flip&&g.turnAt!==null;
  if(stunt)w=h*1.08;
  const pose=frames[hit?0:(crouch||stunt)?2:side<0?5:1];
@@ -354,7 +380,7 @@ function fogDensity(d){
  return strength*wave*wave*(3-2*wave)
 }
 function fogVisibility(z,speed,density){
- // At least the last second of travel stays clear, even at full boost.
+ // At least the last second of travel stays clear, even during flight.
  const near=Math.max(24,speed);
  const x=clamp((z-near)/Math.min(38,91-near));
  return 1-.97*density*x*x*(3-2*x)
@@ -414,7 +440,7 @@ function render(g){
  }
  for(const o of g.items)if(o.k==='rear'&&o.locked&&o.z>=d)rearCar(o);
  drawPulls(g);snow(t,true);
- if(g.boost>0||g.flip){
+ if(g.flip){
  for(let [u,v,r] of flakes.slice(0,38)){
  let k=mod(t*1.5+u,1),xx=Math.cos(v*TAU)*W*.76,yy=Math.sin(v*TAU)*H*.71;
  ctx.strokeStyle='#ffffffa8';ctx.lineWidth=r*4;ctx.beginPath();ctx.moveTo(W/2+xx*(.38+k),H/2+yy*(.38+k));ctx.lineTo(W/2+xx*(.48+k),H/2+yy*(.48+k));ctx.stroke()

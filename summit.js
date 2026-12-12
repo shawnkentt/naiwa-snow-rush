@@ -150,6 +150,7 @@ function windScreen(game,risk){
 }
 function dress(c,key,pose,x,y,w,h,low,left){
  if(!pose)return;
+ const laughing=pose===laughPose;
  let old=brush;brush=c;c.save();c.translate(x,y);
  if(key==='pink'&&frames[1]){
    if(!peach.has(pose)){
@@ -164,10 +165,11 @@ function dress(c,key,pose,x,y,w,h,low,left){
    }
    pose=peach.get(pose)
  }
- if(key==='sigma'&&animals.sigma&&!low)c.drawImage(animals.sigma,-w*.57,-h,w*1.14,h);
+ if(key==='sigma'&&animals.sigma&&!low&&!laughing)c.drawImage(animals.sigma,-w*.57,-h,w*1.14,h);
  else c.drawImage(pose,-w/2,-h,w,h);
  c.filter='none';
- c.translate(low?0:(left?-.093:-.076)*w,-h*(low?.83:.89));c.scale(h/200,h/200);
+ if(laughing){c.translate(-.302*w,-.845*h);c.rotate(-.21);c.scale(w/198,h/218)}
+ else c.translate(low?0:(left?-.093:-.076)*w,-h*(low?.83:.89));if(!laughing)c.scale(h/200,h/200);
  if(key==='noel'){
    path('M-27 -17Q-5 -69 46 -12Q15 -26 26 -13Z','#e52637','#a41b2f',2);
    box(-30,-21,59,12,'white',6);dot(46,-12,9,'#fff')
