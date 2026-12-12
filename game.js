@@ -5,7 +5,7 @@ let chaseMode=get("mode","avalanche")==="avalanche";
 const levels={
  easy:{title:'轻松',speed:.90,interval:1.37,first:100,spacing:175,lateGain:.14,desc:'起步稍慢，留出换道时间。坐骑和道具至少间隔 175 米。'},
  normal:{title:'标准',speed:1.10,interval:1.14,first:135,spacing:235,lateGain:.22,desc:'后半程连续换道、跳跃和下蹲。坐骑和道具至少间隔 235 米。'},
- hard:{title:'极限',speed:1.46,interval:.82,first:200,spacing:360,lateGain:.30,
+ hard:{title:'极限',startKmh:170,speed:1.46,interval:.82,first:200,spacing:360,lateGain:.30,
    lead:32,charge:180,firstRival:450,rampEvery:10,buildUp:400,slalom:true,
    desc:'雪崩紧追，后程连续变道。180 点笑气可释放冲击波，坐骑和道具至少间隔 360 米。'}
 };
@@ -115,7 +115,7 @@ const OBSTACLES=new Set(Object.keys(hazards));
 const isPower=k=>k==='fly'||k==='magnet';
 function init(){
  const tuning=levels[difficulty], lead=tuning.lead??40;
- return {...expedition(),tuning,duduAt:tuning.firstRival??690,charge:tuning.charge??CHARGE,rewardAt:tuning.first,rewardIndex:0,previous:null,rides:[],peak:0,rebound:0,dropped:[],fly:0,magnet:0,launchAlt:0,shield:0,pulls:[],chasing:chaseMode,gap:lead,shownGap:lead,turnAt:null,turns:0,doubles:0,land:0,tracks:[],warn:0,t:0,d:0,speed:12,pos:0,dir:0,face:1,duck:0,air:0,duration:1,flip:false,alt:0,
+ return {...expedition(),tuning,duduAt:tuning.firstRival??690,charge:tuning.charge??CHARGE,rewardAt:tuning.first,rewardIndex:0,previous:null,rides:[],peak:0,rebound:0,dropped:[],fly:0,magnet:0,launchAlt:0,shield:0,pulls:[],chasing:chaseMode,gap:lead,shownGap:lead,turnAt:null,turns:0,doubles:0,land:0,tracks:[],warn:0,t:0,d:0,speed:tuning.startKmh?tuning.startKmh/3.6:12,pos:0,dir:0,face:1,duck:0,air:0,duration:1,flip:false,alt:0,
  coins:0,lives:3,immune:0,laughUntil:0,joy:0,shake:0,items:[],next:43,row:0,last:0,fx:[],message:'',until:0,buffer:0}
 }
 function add(k,z,x,h=.295){g.items.push({k,z,x,h})}
@@ -123,6 +123,8 @@ function trail(z,lane,count,spacing=3.3){for(let j=0;j<count;j++)add('coin',z+j*
 // Keep the existing pace through 4 km, then keep gaining speed at the same rate.
 function lateProgress(d){return clamp((d-1000)/3000)}
 function courseSpeed(d){
+ // Extreme starts fast, then gains speed at the existing late-game rate.
+ if(g.tuning.startKmh)return g.tuning.startKmh/3.6+g.tuning.speed*26*g.tuning.lateGain*Math.max(0,d)/3000;
  const speedProgress=Math.max(0,(d-1000)/3000);
  return g.tuning.speed*Math.min(26,12+d*.017)*(1+g.tuning.lateGain*speedProgress)
 }
@@ -592,4 +594,3 @@ function loop(now){
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop);
-
