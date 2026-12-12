@@ -439,7 +439,7 @@ function render(g){
    const pet=animals[lost.k];if(pet)ctx.drawImage(pet,-h/2,-h/2,h,h);ctx.restore()
  }
  for(const o of g.items)if(o.k==='rear'&&o.locked&&o.z<d)rearCar(o);
- windScreen(g,danger);player(g,t);
+ outgoingBalls(g);windScreen(g,danger);player(g,t);
  // Draw passed rails in front of the board so the rider passes underneath gates.
  for(let i=g.items.length-1;i>=0;i--){
    let o=g.items[i],z=o.z-d;

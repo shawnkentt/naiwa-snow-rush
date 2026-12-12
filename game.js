@@ -63,6 +63,11 @@ function unlock(){
      const samples=b.getChannelData(c);
      for(let i=0;i<samples.length;i++)samples[i]*=5
    }
+   // Raise the spoken phrase while gently limiting its loudest peaks.
+   if(name==='niulai')for(let c=0;c<b.numberOfChannels;c++){
+     const samples=b.getChannelData(c);
+     for(let i=0;i<samples.length;i++)samples[i]=.97*Math.tanh(2.6*samples[i])
+   }
    return clips[name]=b
  }).catch(()=>{});
  }
@@ -84,7 +89,7 @@ function laugh(name,force=false){
  if(!ac||muted||(!force&&ac.currentTime-lastVoice<1.12))return;
  if(!clips[name])return;
  clearLaugh();if(voice){voice.onended=null;voice.stop()}lastVoice=ac.currentTime;voice=ac.createBufferSource();voice.buffer=clips[name];
- let amp=ac.createGain();amp.gain.value=themeSource?.14:.58;voice.connect(amp).connect(output);voice.start();
+ let amp=ac.createGain();amp.gain.value=name==='niulai'?.72:themeSource?.14:.58;voice.connect(amp).connect(output);voice.start();
  if(['air','jump','duck'].includes(name)){
    if(mode==='play')g.laughUntil=g.t+clips[name].duration;
    if(mode==='home'&&laughPose){

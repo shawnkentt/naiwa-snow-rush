@@ -9,7 +9,7 @@ function beginTrack(){
  g.day=courseId();g.stage=zoneAt(0);
  g.rng=Math.floor(Math.random()*4294967296);
  g.seed=Math.floor(randomTrack()*100000);
- g.shots=[];g.wave=-10;g.recorded=false;g.route='';g.volley=-1;g.ballLane=null;
+ g.rolling=[];g.shots=[];g.wave=-10;g.recorded=false;g.route='';g.volley=-1;g.ballLane=null;
  g.raceKey=[g.day,difficulty,g.chasing?'snow':'classic'].join('.');
  g.bestAtStart=best
 }
@@ -138,8 +138,10 @@ function events(prev){
    }
    if(g.ballLane!==null&&(r-1260)%60>=50){
      const x=g.ballLane;g.ballLane=null;
+     // Keep the outgoing balls independent of the next lock and replay frames.
+     g.rolling=[...g.rolling.filter(b=>g.d-b.at<110),{lane:x,at:base+1310+i*60}];
      if(Math.abs(g.pos-x)<.67){
-       g.impactLane=x;g.impactAt=g.t;hit('giant');
+       hit('giant');
        if(mode!=='play')return
      }
      else{score(120);addJoy(5);tone(510,980,.18)}
@@ -237,14 +239,27 @@ function arena(run){
  }
  if(run.ballLane!==null)cStrip(7,-4,run.ballLane-.46,run.ballLane+.46,'rgba(247,30,57,'+(.4+.16*Math.sin(t*16))+')')
 }
+function rollingBall(run,lane,distance){
+ const p=clamp(1+distance/50);
+ const [x,y,l]=distance<0?
+   [W/2+lane*L*(1.18-.18*p),H+L*1.24-(H+L*1.24-feet)*p,L*(1.34-.22*p)]:
+   project(distance*(.39+.014*distance),lane);
+ const size=distance<0?l:l*1.12;
+ ctx.save();
+ ctx.globalAlpha=clamp((110-distance)/22);
+ dot(x,y,size*.44,'#24457e55',size*.10);
+ ctx.translate(x,y-size*.45);ctx.rotate(-distance*.21);
+ ctx.drawImage(boulder,-size/2,-size/2,size,size);ctx.restore()
+}
+function outgoingBalls(run){
+ for(const ball of run.rolling){
+   const d=run.d-ball.at;
+   if(d>=0&&d<110)rollingBall(run,ball.lane,d)
+ }
+}
 function extras(run){
  const t=run.t,r=run.d%3000;
- const impact=t-run.impactAt<.18;
- if(run.ballLane!==null||impact){
-   const f=impact?1:((r-1260)%60)/50,x=W*.5+(impact?run.impactLane:run.ballLane)*L,size=L*(1.34-.22*f);
-   ctx.save();ctx.translate(x,H+size*.22-(H-feet+size*.32)*f);
-   ctx.rotate(-9*t);ctx.drawImage(boulder,-size/2,-size/2,size,size);ctx.restore()
- }
+ if(run.ballLane!==null)rollingBall(run,run.ballLane,((r-1260)%60)-50);
  const u=(t-run.wave)/.62;
  if(u>=0&&u<1){
    ctx.save();ctx.globalAlpha=1-u;
