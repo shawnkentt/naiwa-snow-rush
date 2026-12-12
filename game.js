@@ -52,6 +52,23 @@ for(let name of ['jump','duck','air','gaga','gajiao','dudu','niulai']){
  audioData[name]=fetch(name+'.wav').then(x=>x.arrayBuffer());
 }
 audioData.theme=fetch('strong.mp3').then(x=>x.arrayBuffer());
+audioData.background=fetch('bgm.mp3?v=1222k').then(x=>x.arrayBuffer()).catch(()=>null);
+let backgroundSource,backgroundGain,backgroundLevel=-1;
+function syncBackground(){
+ if(!ac||!clips.background)return;
+ const audible=!muted&&!document.hidden&&(mode==='home'||mode==='play');
+ if(!backgroundSource){
+   if(!audible)return;
+   backgroundSource=ac.createBufferSource();backgroundSource.buffer=clips.background;backgroundSource.loop=true;
+   backgroundGain=ac.createGain();backgroundGain.gain.value=0;
+   backgroundSource.connect(backgroundGain).connect(output);backgroundSource.start()
+ }
+ const level=audible?(typeof themeSource!=='undefined'&&themeSource ? 0.04 : 0.25):0;
+ if(level!==backgroundLevel){
+   backgroundLevel=level;backgroundGain.gain.setTargetAtTime(level,ac.currentTime,.085)
+ }
+}
+document.addEventListener('click',e=>{if(e.isTrusted&&mode==='home'&&!muted)unlock()},true);
 function unlock(){
  if(!ac){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -585,9 +602,10 @@ addEventListener('keydown',e=>{
  else if(k==='Enter'||k==='Space'){if(mode==='pause')resume();else if(mode!=='play')start()}
 });
 function autoPause(){touch=null;if(mode==='play')panel(false)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()});addEventListener('blur',autoPause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause();syncBackground()});addEventListener('blur',autoPause);
 let last=performance.now(),lastHome=0;
 function loop(now){
+ syncBackground();
  let dt=clamp((now-last)/1000,0,.085);last=now;
  if(mode==='play'){
  // Keep each physics step at most one metre even when the run gets very fast.
