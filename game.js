@@ -9,10 +9,12 @@ const levels={
    lead:32,charge:180,firstRival:450,rampEvery:10,buildUp:400,slalom:true,
    desc:'雪崩紧追，后程连续变道。180 点笑气可释放冲击波，坐骑和道具至少间隔 360 米。'}
 };
-let daily=false;
+const tracks=['free','slope','lake','forest','town','aurora','storm'];
+let courseIndex=Math.max(0,tracks.indexOf(get('course','free')))-1;
+const courseId=()=>tracks[courseIndex+1];
 let difficulty=get('level','normal');
 if(!Object.hasOwn(levels,difficulty))difficulty='normal';
-const recordKey=()=> 'ranked.'+(daily?(mode==="play"||mode==="end"||mode==="pause"?g.day:dayKey())+".":"")+(chaseMode?'chaseBest':'best')+(difficulty==='normal'?'':'.'+difficulty);
+const recordKey=()=> 'ranked.'+(courseIndex>=0?courseId()+'.':'')+(chaseMode?'chaseBest':'best')+(difficulty==='normal'?'':'.'+difficulty);
 function selectLevel(level){
  difficulty=level;save('level',level);
  for(let key of Object.keys(levels))$(key).setAttribute('aria-pressed',String(key===level));
@@ -176,7 +178,7 @@ function scene(home){
 function start(){
  if($('start').disabled)return;
  if(mode==='end')recordScore();
- unlock();stopVoice();historyFrames=[];holding=false;if(daily){mode='home';best=Number(get(recordKey(),0))}g=init();beginTrack();mode='play';scene(false);show('hearts',!g.chasing);show('chase',g.chasing);
+ unlock();stopVoice();historyFrames=[];holding=false;g=init();beginTrack();mode='play';scene(false);show('hearts',!g.chasing);show('chase',g.chasing);
  if(g.chasing)announce('别让雪崩追上你！',1.85);chime();trail(7,0,5);populate();hud();render(g);last=performance.now()
 }
 function resultFace(pose){
@@ -484,7 +486,13 @@ function hud(){
  const charged=g.joy>=g.charge;
  show('blast',charged&&mode==='play');
  label('power',charged?'点击释放 · F':'笑气 '+g.joy+' / '+g.charge);
- label('eventName',statusText()||(g.day!=='free'?'每日挑战':''));
+ const section=g.d%3000,fighting=g.d>=3000&&section<326;
+ const waves=clamp(Math.floor((section-60)/47)+1,0,6);
+ const remaining=Math.ceil(3000-section);
+ label('bossText',fighting?'超人强 · 已完成 '+waves+'/6 轮':'超人强 · '+remaining+' m');
+ $('bossFill').style.width=(100*(fighting?waves/6:section/3000)).toFixed(2)+'%';
+ $('bossMeter').classList.toggle('close',fighting||remaining<=100);
+ label('eventName',statusText());
  let tip=g.t<g.until?g.message:'';
  if(g.t<TUTORIAL_END&&!tip&&!g.flip&&!g.fly){
  let o=g.items.find(a=>!pets[a.k]&&!isPower(a.k)&&a.k!=='coin'&&a.z>g.d+.3&&a.z-g.d<g.speed*(a.k==="man"?1.34:a.k==="ramp"?1.1:.88)&&Math.abs(a.x-g.dir)<.5);
@@ -496,7 +504,7 @@ function hud(){
 let touch=null;
 addEventListener("resize",()=>{if(g&&(mode==="pause"||mode==="end"))render(g)});
 addEventListener('pointerdown',e=>{
- if(e.target.closest('button,a,#modal,#meter,#power'))return;
+ if(e.target.closest('button,a,select,#modal,#meter,#power'))return;
  if(mode==='play'&&e.isPrimary!==false){unlock();touch={x:e.clientX,y:e.clientY,id:e.pointerId}}
  else if(mode==='home'&&(W>H?e.clientX>W*.49:e.clientY>H*.32&&e.clientY<H*.77)){
  unlock();if(decoded.air)decoded.air.then(()=>{if(mode==='home')laugh('air',true)})
@@ -513,7 +521,7 @@ addEventListener('pointerup',e=>{swipe(e);holding=false;if(touch&&e.pointerId===
 addEventListener('pointercancel',()=>{holding=false;touch=null});
 addEventListener('keyup',e=>{if(['KeyW','Space','ArrowUp'].includes(e.code))holding=false});
 addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
  let k=e.code,act={ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'}[k];
  if(k==='Tab')return;
  if(mode==='rank'){if(k==='Escape')home();return}

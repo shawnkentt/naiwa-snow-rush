@@ -1,7 +1,7 @@
 'use strict';
 const wardrobe={
  plain:['原味奶蛙',0,'#ed122e','#fff'],cool:['墨镜奶蛙',45,'#182c59','#32e6ff'],noel:['圣诞奶蛙',95,'#108655','#ff5353'],
- pink:['蜜桃奶蛙',135,'#f5629a','#ffbadd'],space:['太空奶蛙',190,'#2668ce','#89ffff'],race:['F1 车手',240,'#f82e19','#ffb120'],sigma:['西格玛奶蛙',300,'#8c4015','#ffd537']
+ pink:['蜜桃奶蛙',135,'#f5629a','#ffbadd'],space:['太空奶蛙',190,'#2668ce','#89ffff'],race:['奶察',240,'#234273','#9bc7ff'],sigma:['西格玛奶蛙',300,'#8c4015','#ffd537']
 };
 const trophies={flip:'完成双翻',dodge:'躲过肥嘟嘟',escape:'从不足 5 米拉回 10 米',form:'完成合体',perfect:'连续十次完美',tour:'滑过 3000 米'};
 let wallet=Number(get('wallet',0)),owned=new Set(get('owned','plain').split(',')),outfit=get('wear','plain'),badges=new Set(get('badges','').split(',').filter(Boolean));
@@ -52,7 +52,7 @@ function wardrobeUI(){
 }
 $('boutique').onclick=()=>{
  mode='store';show('modal',true);for(const id of ['result','how','prefs'])show(id,false);show('store',true);wardrobeUI();
- Promise.allSettled([familyReady,ready]).then(()=>{if(mode==='store')wardrobeUI()})
+ Promise.allSettled([familyReady,ready,officerReady]).then(()=>{if(mode==='store')wardrobeUI()})
 };
 $('shopClose').onclick=home;
 $('roster').innerHTML=Object.values(pets).map((s,i)=>'<div><b>'+s+'</b>'+skills[i]+'</div>').join('');

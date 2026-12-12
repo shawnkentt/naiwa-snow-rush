@@ -15,12 +15,13 @@ function expedition(){
   medals:[],banked:0,lastFrame:-1,duckAt:-2,jumpAt:-2,moveAt:-2,fromLane:0}
 }
 function zoneAt(d){
+ if(courseIndex>=0)return courseIndex;
  const n=Math.floor(d/500);
  return n<6?n:Math.floor(Math.abs(Math.sin(n*43.771+g.seed)*4731)%6)
 }
 function newPet(){
  if(!g.petBag.length)g.petBag=shuffle([shuffle(['dog','hen','egg']),shuffle(['cat','mouse','bean']),shuffle(['puff','bunny','fish'])]).flat();
- if(daily)return g.petBag.shift();let j=g.petBag.findIndex(k=>!riding(k));return g.petBag.splice(Math.max(0,j),1)[0]
+ let j=g.petBag.findIndex(k=>!riding(k));return g.petBag.splice(Math.max(0,j),1)[0]
 }
 function hazardType(z,i,type,weave){
  if(z<340||type==='ramp')return type;
@@ -43,6 +44,8 @@ function specialRow(k,z,v,route){
    let to=pick(blocked),from=to===0?pick([-1,1]):0;
    const other=blocked.find(n=>n!==to);
    if(from===other||g.tuning.slalom&&safe!==0)from=safe;
+   // Start outside the lanes so a lock on the original lane still travels.
+   if(k==='dudu')from=g.dir===0?(from<0?-1.94:1.94):-1.94*g.dir;
    put(k,to,{from,to,x:from});
    if(route!==undefined)put(pick(['man','ball']),other);
    else if(z>(g.tuning.slalom?500:1000))put(pick(['man','jump','duck','ball']),other);
@@ -78,7 +81,14 @@ function moveObjects(){
      const target=g.dir;
      const blocked=g.items.some(b=>b!==o&&!b.follow&&b.z===o.z&&OBSTACLES.has(b.k)&&b.x===target);
      // Keep the second blocker fixed. Redirect only into an available lane.
-     if(!blocked&&target!==o.to){
+     if(o.k==='dudu'&&target!==o.to){
+       const exit=o.to;
+       for(const b of g.items){
+         if(b!==o&&b.z===o.z&&b.x===target&&OBSTACLES.has(b.k))b.x=exit;
+         if(b.guide===o.z&&b.x===target)b.x=exit
+       }
+       o.to=target
+     }else if(!blocked&&target!==o.to){
        const exit=o.to;o.to=target;
        for(const coin of g.items)if(coin.guide===o.z||coin.follow&&coin.z===o.z&&coin.x===target)coin.x=exit
      }

@@ -1,14 +1,13 @@
 'use strict';
 // Course randomness stays independent of particle counts, frame rate and player input.
-function dayKey(){return new Date(Date.now()+28800000).toISOString().slice(0,10).replaceAll('-','')}
 function randomTrack(){
  g.rng=(Math.imul(g.rng,1664525)+1013904223)>>>0;
  return g.rng/4294967296
 }
 function beginTrack(){
  g.revived=false;g.finalized=false;
- g.day=daily?dayKey():'free';
- g.rng=daily?Math.imul(+g.day,2654435761)>>>0:Math.floor(Math.random()*4294967296);
+ g.day=courseId();g.stage=zoneAt(0);
+ g.rng=Math.floor(Math.random()*4294967296);
  g.seed=Math.floor(randomTrack()*100000);
  g.shots=[];g.wave=-10;g.recorded=false;g.route='';g.volley=-1;g.ballLane=null;
  g.raceKey=[g.day,difficulty,g.chasing?'snow':'classic'].join('.');
@@ -29,7 +28,7 @@ function blast(){
 }
 $('blast').onclick=blast;
 $('meter').onclick=$('power').onclick=blast;
-// Use a separate layout hash so choosing a fork never changes later daily rows.
+// Use a separate layout hash so choosing a fork never changes later rows.
 function layout(base){
  return (Math.imul(g.seed+Math.floor(base/3000),2654435761)>>>16)
 }
@@ -309,21 +308,20 @@ $('copyRun').onclick=async()=>{
 function aggregate(rows,key){
  const board=new Map();
  for(const row of rows){
-   const match=/^NW1\.((?:free|\d{8})\.(?:easy|normal|hard)\.(?:classic|snow))\.(\d{1,8})\.(\d{1,11})$/.exec((row.body||'').trim());
+   const match=/^NW1\.((?:free|slope|lake|forest|town|aurora|storm|\d{8})\.(?:easy|normal|hard)\.(?:classic|snow))\.(\d{1,8})\.(\d{1,11})$/.exec((row.body||'').trim());
    if(!match||match[1]!==key||!row.user?.login)continue;
    const name=row.user.login,entry=board.get(name)||{name,d:0,p:0};
    entry.d=Math.max(entry.d,+match[2]);entry.p=Math.max(entry.p,+match[3]);board.set(name,entry)
  }
  return [...board.values()]
 }
-let rankSort='d',boardEpoch=0,rankRows=[],rankDay=false;
-function currentBoard(){return [rankDay?dayKey():'free',difficulty,chaseMode?'snow':'classic'].join('.')}
+let rankSort='d',boardEpoch=0,rankRows=[];
+function currentBoard(){return [$('rankTrack').value,difficulty,chaseMode?'snow':'classic'].join('.')}
 function displayBoard(){
  const key=currentBoard();
  const [d,p]=get('scores.'+key,'0,0').split(',');
- label('boardInfo',levels[difficulty].title+' · '+(chaseMode?'雪崩':'经典')+' · '+(rankDay?dayKey():'常规赛道'));
+ label('boardInfo',levels[difficulty].title+' · '+(chaseMode?'雪崩':'经典')+' · '+$('rankTrack').selectedOptions[0].textContent);
  label('localMark','本机最佳　'+d+' m　'+p+' 分');
- $('rankDay').setAttribute('aria-pressed',String(rankDay));$('rankFree').setAttribute('aria-pressed',String(!rankDay));
  $('byDistance').setAttribute('aria-pressed',String(rankSort==='d'));$('byScore').setAttribute('aria-pressed',String(rankSort==='p'));
  const list=$('standings');list.textContent='';
  const entries=aggregate(rankRows,key).sort((a,b)=>b[rankSort]-a[rankSort]||b.p-a.p||b.d-a.d);
@@ -349,22 +347,22 @@ async function loadBoard(){
  }catch{if(id===boardEpoch){rankRows=[];label('rankStatus','公开榜暂时无法连接，稍后请刷新。')}}
 }
 $('ranks').onclick=()=>{
- mode='rank';rankDay=daily;show('modal',true);
+ mode='rank';$('rankTrack').value=courseId();show('modal',true);
  for(const key of ['result','how','store','prefs'])show(key,false);
  show('ranking',true);loadBoard()
 };
 $('boardClose').onclick=home;
 $('refreshBoard').onclick=loadBoard;
-$('rankFree').onclick=()=>switchBoard(false);$('rankDay').onclick=()=>switchBoard(true);
-function switchBoard(day){
- rankDay=day;const count=displayBoard();
+$('rankTrack').onchange=()=>{
+ const count=displayBoard();
  if(rankRows.length)label('rankStatus',count?'每人分别取最高分和最远距离 · 前 50 名':'这个分组还没有公开成绩')
 }
 $('byDistance').onclick=()=>{rankSort='d';displayBoard()};
 $('byScore').onclick=()=>{rankSort='p';displayBoard()};
-$('daily').onclick=()=>{
- daily=!daily;$('daily').setAttribute('aria-pressed',String(daily));
- label('daily',daily?'✓ 今日赛道':'每日挑战');selectMode(chaseMode)
+$('course').value=courseId();
+$('course').onchange=()=>{
+ courseIndex=tracks.indexOf($('course').value)-1;
+ save('course',courseId());selectMode(chaseMode);$('course').blur()
 };
 
 // Clip the two supplied screenshots in source coordinates. Rebuild the crest
@@ -412,7 +410,7 @@ function missile(o,z,t){
 }
 if(typeof familyReady!=='undefined'){
  $('start').disabled=true;
- Promise.allSettled([familyReady,ready,rivalReady,niuReady,laughReady,strongReady,miniReady]).then(()=>{$('start').disabled=false})
+ Promise.allSettled([familyReady,ready,rivalReady,niuReady,laughReady,strongReady,miniReady,officerReady]).then(()=>{$('start').disabled=false})
 }
 // Fill transitions once, during generation. Cleared obstacles must never respawn.
 function coverCourse(first){

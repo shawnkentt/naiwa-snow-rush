@@ -224,3 +224,10 @@ details{text-align:left;font-size:15px}summary{cursor:pointer;padding:10px 0}
 @media(max-width:500px) and (min-height:741px){#eventName{top:calc(var(--top) + 114px)}}
 @media(max-height:550px) and (orientation:landscape){#eventName{bottom:6vh}}
 @media(max-height:620px) and (orientation:portrait){#launch{top:calc(78% - env(safe-area-inset-bottom)*.5)}}
+.league select{font:900 clamp(13px,1.9vmin,18px) system-ui;color:white;background:#103f7cee;border-radius:24px;border:2px solid white;box-shadow:0 3px #0b3672;padding:.38em .65em;cursor:pointer;touch-action:manipulation}
+#bossMeter{position:fixed;left:var(--edge);top:calc(var(--top) + 190px);width:clamp(126px,16vw,206px);padding:6px 10px 8px;border:2px solid #fff;border-radius:16px;background:#12366bea;color:white;text-align:center;font-size:clamp(11px,1.5vmin,16px);box-shadow:0 3px #0d335d77;pointer-events:none}
+#bossMeter>div{margin-top:4px;background:#061d44;border-radius:8px;overflow:hidden}
+#bossFill{height:6px;background:linear-gradient(90deg,#38d9ff,#96ffed);border-radius:8px}
+#bossMeter.close{background:#922344ed}#bossMeter.close #bossFill{background:#ffdb43}
+@media(max-width:800px){#bossMeter{bottom:auto;top:calc(var(--top) + 150px);width:115px;padding:5px;font-size:11px}}
+@media(max-height:525px){#bossMeter{top:calc(var(--top) + 103px);bottom:auto;width:112px;padding:4px;font-size:11px}}

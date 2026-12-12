@@ -148,10 +148,29 @@ function windScreen(game,risk){
    ctx.save();ctx.globalAlpha=.32+.5*risk;box(0,0,W,H,f);ctx.restore()
  }
 }
+// Reuse the original wardrobe key so existing purchases carry over.
+const officerImage=loadImg('officer.webp');
+let officer;
+const officerReady=officerImage.decode().then(()=>{
+ officer=surface(448,600,c=>{
+   c.scale(.34,.34);
+   for(const x of [383,920]){
+     c.fillStyle='#1d2945';c.fillRect(x-153,1420,306,274);
+     c.fillStyle='#10182b';c.beginPath();c.ellipse(x-24,1690,195,66,0,0,TAU);c.fill()
+   }
+   c.save();c.clip(new Path2D('M454 0H855Q1194 177 940 264L932 330L1017 609L1058 692Q1212 737 1217 787Q1353 900 1279 1153L1242 1275L1234 1439Q1127 1525 667 1522Q166 1526 116 1412L0 1374V982Q34 891 148 796L183 748Q181 664 272 680L322 709L353 608L394 329L346 324L389 302L384 229Q171 139 454 0Z'));
+   c.drawImage(officerImage,0,0);c.restore()
+ })
+});
 function dress(c,key,pose,x,y,w,h,low,left){
  if(!pose)return;
  const laughing=pose===laughPose;
  let old=brush;brush=c;c.save();c.translate(x,y);
+ if(key==='race'&&officer&&!laughing){
+   if(!left)c.scale(-1,1);
+   const span=low?h*.99:h*.75;
+   c.drawImage(officer,-span/2,-h,span,h);c.restore();brush=old;return
+ }
  if(key==='pink'&&frames[1]){
    if(!peach.has(pose)){
      const im=surface(pose.width,pose.height,b=>{
@@ -175,11 +194,7 @@ function dress(c,key,pose,x,y,w,h,low,left){
    box(-30,-21,59,12,'white',6);dot(46,-12,9,'#fff')
  }
  if(key==='space'){dot(0,0,43,'#6ee0ff38');c.beginPath();c.arc(0,0,41,0,TAU);c.lineWidth=6;c.strokeStyle='#fbffff';c.stroke();dot(-22,-18,5,'white',10);box(-24,29,48,10,'#136eb4',5)}
- if(key==='race'){
-   path('M-35 7Q-34-40 0-36Q37-35 36 12L32 25H-25Z','#f72628','#681632',3);
-   box(-7,-34,12,58,'white',4);
-   box(-32,-13,67,28,grad(0,-12,0,15,'#73ecff','#143253','#121d3c'),9);box(-21,-7,28,3,'#aeffff',2)
- }
+ if(key==='race'&&officer&&laughing)c.drawImage(officer,88,0,286,116,-36,-47,72,29);
  if(key==='cool'){
    c.rotate(left?-.075:.075);
    box(-31,-9,65,5,'#11192c',2);

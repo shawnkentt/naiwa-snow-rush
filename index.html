@@ -30,7 +30,7 @@
 <div id="levels" role="group" aria-label="难度">
 <button id="easy">轻松</button><button id="normal">标准</button><button id="hard">极限</button></div>
 <button class="primary" id="start"><svg><use href="#go"/></svg>开始游戏</button>
-<div class="league"><button id="daily" aria-pressed="false">每日挑战</button><button id="ranks"><svg><use href="#cup"/></svg>全球榜</button></div></div>
+<div class="league"><select id="course" aria-label="选择赛道"><option value="free">混合赛道</option><option value="slope">晴雪山麓</option><option value="lake">蓝冰湖</option><option value="forest">雪松峡谷</option><option value="town">晚霞小镇</option><option value="aurora">极光山口</option><option value="storm">白风暴</option></select><button id="ranks"><svg><use href="#cup"/></svg>全球榜</button></div></div>
 </div>
 <div id="record" class="pill"><svg><use href="#cup"/></svg><span id="badge">标准</span>最佳 <strong id="best">0</strong> m</div>
 <button id="boutique" aria-label="衣橱 · 成就" class="pill"><svg viewBox="0 0 24 24"><path d="M8 3 2 7l3 5 3-2v11h9V10l3 2 2-5-6-4Q12 10 8 3Z" fill="#ffcf1e" stroke="#fff"/></svg>衣橱 · 成就</button>
@@ -38,7 +38,7 @@
  <div class="pill"><svg><use href="#coin"/></svg><strong id="coins">0</strong></div>
  <div id="hearts"><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg></div>
  <div id="middle"><div id="meters"><span id="dist">0</span> m</div><div id="meter"><div id="fill"></div></div><div id="power"></div><div id="region"></div></div>
- <div id="eventName"></div><button id="blast" hidden>冲击波 <small>F</small></button><div id="tools">
+ <div id="bossMeter"><span id="bossText"></span><div><div id="bossFill"></div></div></div><div id="eventName"></div><button id="blast" hidden>冲击波 <small>F</small></button><div id="tools">
  <div id="magnetStatus" hidden><svg viewBox="0 0 24 24"><path stroke-width="6" d="M5 3v10a7 7 0 0 0 14 0V3" stroke="white"/><path stroke-width="4" d="M5 8v5a7 7 0 0 0 14 0V8" stroke="#ff3553"/></svg>磁铁 <span id="magnetTime"></span></div>
  <div id="flyStatus" hidden><svg viewBox="0 0 24 24"><path fill="white" stroke="none" d="M12 14Q8 5 0 5l2 6 3 1H2l4 4 6 2 6-2 4-4h-3l3-1 2-6q-8 0-12 9Z"/><path stroke="#ffe233" stroke-width="5" d="M12 13v1"/></svg>牛来 <span id="flyTime"></span></div>
  </div>
@@ -51,12 +51,12 @@
 <section id="ranking" hidden>
 <button id="boardClose" class="round" aria-label="关闭榜单"><svg><use href="#exit"/></svg></button>
 <h2>全球榜</h2><div id="boardInfo"></div>
-<div class="league"><button id="rankFree">常规赛道</button><button id="rankDay">每日挑战</button></div>
+<div class="league"><select id="rankTrack" aria-label="选择赛道"><option value="free">混合赛道</option><option value="slope">晴雪山麓</option><option value="lake">蓝冰湖</option><option value="forest">雪松峡谷</option><option value="town">晚霞小镇</option><option value="aurora">极光山口</option><option value="storm">白风暴</option></select></div>
 <div id="localMark"></div>
 <div class="league"><button id="byDistance">最远距离</button><button id="byScore">最高得分</button></div>
 <ol id="standings"></ol><p id="rankStatus"></p>
 <button id="refreshBoard">刷新成绩</button>
-<small>在主页切换难度和玩法。榜单采用 GitHub 玩家自报成绩，未经防作弊验证。每日挑战按北京时间零点换图。</small>
+<small>在主页切换难度和玩法。榜单采用 GitHub 玩家自报成绩，未经防作弊验证。各赛道单独排名。</small>
 </section>
 <section id="store" hidden>
 <button class="round" id="shopClose" aria-label="关闭衣橱"><svg><use href="#exit"/></svg></button>
@@ -90,7 +90,7 @@
 <p><strong>后程加速</strong>　两种模式都从 1000 米开始再次提速，到 4000 米达到最高常规速度。轻松、标准、极限分别比 1000 米时快 14%、22%、30%。</p>
 <p><strong>雪道分岔</strong>　路口三道都有障碍，缓坡有 5 排混合障碍，橙色险峰有 6 排密集障碍，跑完多得 12 枚星币。巨型雪球追击时前方仍有障碍，避开红道，沿金币提示换道、跳跃或下蹲。</p>
 <p><strong>山口决战</strong>　每 3000 米迎战超人强，避开小 GG Bond 的红色落点，在剩下的雪道跳跃或下蹲，撑过 6 轮攻击获得 1500 分。山洞里视野缩短，横风中逆风换道较慢。</p>
-<p><strong>每日挑战</strong>　主页点亮每日挑战，再点开始。北京时间零点换图，同日同难度共享赛道。结算时如可复活，先选「结束本局并记分」，再展开「提交全球榜」。</p>
+<p><strong>选择赛道</strong>　混合赛道每 500 米切换场景，也可选择一种场景跑完全程。结算时如可复活，先选「结束本局并记分」，再展开「提交全球榜」。</p>
 <p><strong>山谷迷雾</strong>　1500 米后会间歇起雾，越往后雾越浓。留意红色落点和失控车的喇叭声。</p>
 <p><strong>原地复活</strong>　复活后整局不计入本机及全球榜。每次花费 300 星币，保留里程和得分，获得 2 秒保护。经典模式恢复 1 颗心，雪崩模式恢复 30 米领先距离。本局星币也可用来复活。</p>
 <p><strong>完美闪避</strong>　最后一刻跳、蹲或换道，连击 10 次解锁成就，每连击 50 次直接充满笑气。翻转提高得分倍率，撞击中断连击并重置倍率。</p>
