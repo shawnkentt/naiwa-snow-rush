@@ -369,13 +369,17 @@ function coverCourse(first){
    // Preserve the lane chosen by the coin trail and moving opponents' timing.
    if(row.length<2||row.some(o=>o.to!==undefined||o.k==='ramp'||o.k==='pit'))continue;
    const style=randomTrack();
-   if(style<.30)continue;
+   if(style<.18&&row.length===2)continue;
    const guided=g.items.find(o=>o.k==='coin'&&Math.abs(o.z-z)<2)?.x;
    const sides=row.filter(o=>o.x!==guided);
    if(!sides.length)continue;
    const edge=sides[Math.floor(randomTrack()*sides.length)];
-   if(style<.55&&row.length===3)edge.skip=true;
-   else edge.z+=6+randomTrack()*4
+   if(row.length===3&&style<.22){
+     for(const o of sides.slice(0,2))o.skip=true
+   }else{
+     edge.z+=10+randomTrack()*4;
+     if(row.length===3&&style<.74)sides.find(o=>o!==edge).skip=true
+   }
 
  }
 }

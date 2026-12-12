@@ -105,7 +105,7 @@ function muteUI(){
 }
 muteUI();
 $('volume').onclick=()=>{unlock();muted=!muted;if(muted)stopVoice();syncTheme();save('muted',+muted);muteUI();if(!muted)tone(590,890,.2)};
-const TUTORIAL_END=10, FLIGHT_TIME=5, MAGNET_TIME=6, CHARGE=140, WAVE_RANGE=60, RAMP_TIME=1.12;
+const TUTORIAL_END=10, FLIGHT_TIME=5, MAGNET_TIME=6, CHARGE=140, WAVE_RANGE=60, RAMP_TIME=.84;
 const OBSTACLES=new Set(Object.keys(hazards));
 const isPower=k=>k==='fly'||k==='magnet';
 function init(){
@@ -157,8 +157,8 @@ function populate(){
    if(type==='pit'&&z>1200)gap=Math.max(gap,v*1.96);
  }else if(type==='ramp'){
  add('ramp',z,lane);
- for(let j=0;j<7;j++){let p=(j+1)/8;add('coin',z-2.35+v*RAMP_TIME*p,lane,.3+4*p*(1-p)*1.35)}
- gap=Math.max(gap,v*(RAMP_TIME+.68))
+ for(let j=0;j<7;j++){let p=(j+1)/8;add('coin',z-2.35+Math.min(v*RAMP_TIME,26)*p,lane,.3+4*p*(1-p)*1.35)}
+ gap=Math.max(gap,Math.min(v*RAMP_TIME,26)+v*.68)
  }else if(type==='man'){
  let old=lane;lane=i===2?-1:lanes.filter(a=>a!==old)[Math.floor(randomTrack()*2)];add('man',z,old);
  if(i>=2)add('man',z,lanes.find(a=>a!==lane&&a!==old));
@@ -167,7 +167,10 @@ function populate(){
  let p=Math.floor(randomTrack()*3);lanes.forEach((l,n)=>add(['man','jump','duck'][(p+n)%3],z,l));
  lane=lanes[(4-p)%3];trail(z-11,lane,3)
  }else{
- for(let l of lanes)add(type,z,l);
+ // Deliberately open the first two gates, independent of the random seed.
+ if(i===0)add('jump',z,0);
+ else if(i===1){add('duck',z,0);add('duck',z+12,1)}
+ else for(let l of lanes)add(type,z,l);
  if(type==='jump'){for(let j=-2;j<3;j++)add('coin',z+j*.18*v,lane,.29+.79*(1-(j*.36)**2))}
  else trail(z-8,lane,5,4)
  }
@@ -252,7 +255,7 @@ function burst(num,col='white',up=0){
  }}
 function jump(big=false){
  g.hopBase=0;g.jumpAt=g.t;
- g.turnAt=null;g.duck=0;g.buffer=0;g.flip=big;g.duration=big?RAMP_TIME:1.04;g.air=g.duration;burst(18);
+ g.turnAt=null;g.duck=0;g.buffer=0;g.flip=big;g.duration=big?Math.min(RAMP_TIME,26/g.speed):1.04;g.air=g.duration;burst(18);
  tone(big?290:240,big?1380:660,.24,.08);if(big&&g.t>=(g.nextRampVoice??0)&&!muted&&ac){
    if(clips.gaga)say('gaga');
    else{
@@ -271,13 +274,14 @@ function action(a){
  }else if(g.fly&&a!=='down')return;
  else if(a==='up'){
  if(!g.air)jump();
- else if(g.flip&&g.turnAt===null&&g.air>.44){
+ else if(g.flip&&g.turnAt===null&&g.air>.32){
    g.turnAt=g.air;announce('双翻！',g.air);burst(12,'gold',.28);
    tone(420,1440,.32,.10)
  }else if(!g.flip&&riding('bunny')&&!g.usedHop){
    let base=g.alt;jump();g.usedHop=true;g.hopBase=base;announce('二段跳',.45)
  }else if(!g.flip&&g.air<.18)g.buffer=.2
  }else{
+ g.dropUntil=g.t+.18;
  if(g.air||g.fly){
    if(g.flip)g.until=g.t;
    g.fly=0;g.turnAt=null;g.hopBase=0;g.land=.30;holding=false;
@@ -449,7 +453,7 @@ function resolveItems(prev){
    }else if(o.k==='coin'){
      if(z<1.35&&(g.fly||g.flip||Math.abs(o.h-g.alt*P/L-.285)<.6)){o.gone=true;collect()}
    }else if(o.k==='ramp'&&z<2.35){
-     o.done=true;if(!g.fly&&!g.shield)jump(true)
+     o.done=true;if(!g.fly&&!g.shield&&!(g.dropUntil>g.t))jump(true)
    }
  }
 }
@@ -463,7 +467,7 @@ function update(dt){
  tickExtras(dt);events(prev);if(mode!=='play')return;
  if(g.fly)soar(dt);
  else if(g.air>0){
- g.air=Math.max(0,g.air-dt*(holding&&riding('hen')&&!g.flip&&g.air<.52?.43:1));let a=g.air/g.duration;g.alt=g.hopBase*a+4*a*(1-a)*(g.flip?1.99:1.17);
+ g.air=Math.max(0,g.air-dt*(holding&&riding('hen')&&!g.flip&&g.air<.52?.43:1));let a=g.air/g.duration;g.alt=g.hopBase*a+4*a*(1-a)*(g.flip?1.55:1.17);
  if(!g.air)land()
  }else if(Math.random()<dt*55)burst(1);
  if(!g.tracks.length||g.d-g.tracks[g.tracks.length-1].d>.32){
@@ -524,11 +528,31 @@ addEventListener('pointerdown',e=>{
 function swipe(e){
  if(!touch||e.pointerId!==touch.id)return;
  let dx=e.clientX-touch.x,dy=e.clientY-touch.y;
- if(Math.max(Math.abs(dx),Math.abs(dy))>Math.min(32,W*.055)){
- holding=dy<0&&Math.abs(dx)<=Math.abs(dy);action(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down');touch=null
- }}
+ const airborne=g.air>0||g.fly>0;
+ if(touch.swiped){
+   // A reversal after an upward swipe can land without lifting the finger.
+   if(airborne&&dy>15){action('down');touch=null;holding=false}
+   else touch.y=Math.min(touch.y,e.clientY);
+   return
+ }
+ if(airborne&&dy>=12&&dy>=Math.abs(dx)*.72){
+   action('down');touch=null;holding=false;return
+ }
+ if(Math.max(Math.abs(dx),Math.abs(dy))>Math.min(28,W*.05)){
+   holding=dy<0&&Math.abs(dx)<=Math.abs(dy);
+   action(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down');
+   if(holding){touch.swiped=true;touch.y=e.clientY}
+   else touch=null
+ }
+}
 addEventListener('pointermove',swipe);
-addEventListener('pointerup',e=>{swipe(e);holding=false;if(touch&&e.pointerId===touch.id){action('up');touch=null}});
+addEventListener('pointerup',e=>{
+ swipe(e);holding=false;
+ if(touch&&e.pointerId===touch.id){
+   if(!touch.swiped)action((g.air||g.fly)&&e.clientY-touch.y>=8?'down':'up');
+   touch=null
+ }
+});
 addEventListener('pointercancel',()=>{holding=false;touch=null});
 addEventListener('keyup',e=>{if(['KeyW','Space','ArrowUp'].includes(e.code))holding=false});
 addEventListener('keydown',e=>{
