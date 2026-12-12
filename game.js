@@ -522,10 +522,11 @@ function hud(){
  $('bossFill').style.width=(100*(fighting?bossFraction(g):section/3000)).toFixed(2)+'%';
  $('bossMeter').classList.toggle('close',fighting||remaining<=100);
  label('eventName',statusText());
- let tip=g.t<g.until?g.message:'';
+ let tip=g.t<g.until?(g.message??''):'';
  if(g.t<TUTORIAL_END&&!tip&&!g.flip&&!g.fly){
- let o=g.items.find(a=>!pets[a.k]&&!isPower(a.k)&&a.k!=='coin'&&a.z>g.d+.3&&a.z-g.d<g.speed*(a.k==="man"?1.34:a.k==="ramp"?1.1:.88)&&Math.abs(a.x-g.dir)<.5);
- if(o)tip=({jump:'↑  跳过木栏',duck:'↓  下蹲钻过',man:'左右换道',ramp:'跳台 · 自动起飞'})[o.k]
+  const tutorialTips={jump:'↑  跳过木栏',duck:'↓  下蹲钻过',man:'左右换道',ramp:'跳台 · 自动起飞'};
+  let o=g.items.find(a=>Object.hasOwn(tutorialTips,a.k)&&a.z>g.d+.3&&a.z-g.d<g.speed*(a.k==="man"?1.34:a.k==="ramp"?1.1:.88)&&Math.abs(a.x-g.dir)<.5);
+  if(o)tip=tutorialTips[o.k]
  }
  $('tip').classList.toggle('perfect',tip.includes('落地')||tip==='双翻！'||tip.includes('完美'));
  label('tip',tip)
