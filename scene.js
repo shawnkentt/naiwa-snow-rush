@@ -309,6 +309,7 @@ function player(g,t){
  crouch=g.duck>0,hit=g.immune>.42;
  if(g.immune>0&&!hit&&Math.sin(t*33)<-.25)ctx.globalAlpha=.5;
  let h=P*(hit?.93:crouch?.535:g.air?.93:1),w=hit?h*.507:crouch?h*1.09:g.air?h*.95:h*.9;
+ if(hit&&(g.lastHit==="失控车"||g.lastHit==="雪地车"))w=h*.87;
  let squash=.16*Math.sin(Math.PI*g.land/.3)*(g.land/.3);
  h*=1-squash;w*=1+squash*.42;
  dot(x,feet+4,L*.41,'#30599640',P*.11);
@@ -319,7 +320,7 @@ function player(g,t){
    ctx.globalAlpha=g.shield?.76:.48;
    ctx.beginPath();ctx.ellipse(x,y-.43*P,P*.60,P*(g.shield?.66:.20),0,0,TAU);ctx.stroke();ctx.restore()
  }
- if(g.fever>0){
+ if(g.joy>=g.charge){
  let halo=ctx.createRadialGradient(x,y-P*.5,P*.13,x,y-P*.5,P*.96);halo.addColorStop(0,'#fff484e6');halo.addColorStop(1,'#ffb40000');dot(x,y-P*.5,P*.96,halo)
  }
  ctx.save();ctx.translate(x,y-P*.41);ctx.rotate(spin+(g.dir-g.pos)*.26+(g.air?-.17*side:Math.sin(t*4)*.036));ctx.translate(0,P*.41);
@@ -358,7 +359,7 @@ function player(g,t){
    else{let scale=1-.10*count;h*=scale;w*=scale*.87}
    ctx.translate(g.rides[count-1]==='dog'&&!crouch?P*.045:0,base+P*.067)
  }
- if(laughPose&&t<g.laughUntil&&!hit){
+ if(laughPose&&(t<g.laughUntil||t<g.recordUntil)&&!hit){
    const beat=Math.sin(31*(g.laughUntil-t));
    ctx.save();if(side>0)ctx.scale(-1,1);
    ctx.rotate(-.045*beat);
@@ -367,7 +368,7 @@ function player(g,t){
  }
  const stunt=g.flip&&g.turnAt!==null;
  if(stunt)w=h*1.08;
- const pose=frames[hit?0:(crouch||stunt)?2:side<0?5:1];
+ const pose=frames[hit&&(g.lastHit==='失控车'||g.lastHit==='雪地车')?3:hit?0:(crouch||stunt)?2:side<0?5:1];
  let offset=Math.sin(t*9)*P*.015;
  if(pose)dress(ctx,outfit,pose,hit?0:side*P*.026,-P*.05,w,h+offset,crouch||stunt,side<0);
  ctx.restore();ctx.globalAlpha=1
@@ -404,6 +405,10 @@ function valleyFog(g,density){
 }
 function render(g){
  let d=g.d,t=g.t;ctx.save();
+ if(mode==='replay'&&replayZoom){
+   const x=W/2+g.pos*L,y=feet-P*.5;
+   ctx.translate(x,y);ctx.scale(1+replayZoom,1+replayZoom);ctx.translate(-x,-y)
+ }
  if(g.shake>0)ctx.translate(Math.sin(t*125)*g.shake*18,Math.cos(t*106)*g.shake*12);
  const danger=g.chasing?clamp((15-g.gap)/15):0;
  if(danger>.01){ctx.translate(Math.sin(t*89)*danger*3,Math.sin(t*71)*danger*2)}
@@ -414,13 +419,14 @@ function render(g){
  }
  sky(t,d);road(d);if(g.stage===1)ice(d);carve(g);
  for(let i=19;i>=0;i--)scenery(i*5-mod(d,5),d);
- weather(g);
- const fog=fogDensity(d);if(fog>.001)valleyFog(g,fog);
+ weather(g);const conditions=climate(g);alpineSky(g,conditions);
+ const fog=fogDensity(d)*(1-conditions.cave);if(fog>.001)valleyFog(g,fog);arena(g);
  for(let i=g.items.length-1;i>=0;i--){let o=g.items[i],z=o.z-d;
   if(o.k==="rear")continue;
   if(o.gone||z>94||z< -10)continue;
   if(z<0&&OBSTACLES.has(o.k))continue;
-  obstacle(o,z,t,fog?fogVisibility(z,g.speed,fog):1)
+  const fade=conditions.cave*clamp((z-Math.max(20,g.speed*.95))/15);
+  obstacle(o,z,t,(1-fade)*(fog?fogVisibility(z,g.speed,fog):1))
  }
  for(let p of g.fx){let a=p.life/p.max;ctx.globalAlpha=clamp(a*2);if(p.col==='gold')star(p.x,p.y,p.r*a,'#ffbf00');else dot(p.x,p.y,p.r*a,p.col)}
  ctx.globalAlpha=1;
@@ -447,6 +453,7 @@ function render(g){
  }}
  if(g.chasing)avalanche(g);
  for(const o of g.items)if(o.k==='rear'&&o.locked)rearBubble(o);
+ extras(g);emotion(g);
  if(g.shake>0)box(0,0,W,H,'rgba(255,65,45,'+g.shake*.45+')');
  ctx.restore()
 }

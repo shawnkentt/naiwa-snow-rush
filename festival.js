@@ -1,0 +1,301 @@
+'use strict';
+// Course randomness stays independent of particle counts, frame rate and player input.
+function dayKey(){return new Date(Date.now()+28800000).toISOString().slice(0,10).replaceAll('-','')}
+function randomTrack(){
+ g.rng=(Math.imul(g.rng,1664525)+1013904223)>>>0;
+ return g.rng/4294967296
+}
+function beginTrack(){
+ g.revived=false;g.finalized=false;
+ g.day=daily?dayKey():'free';
+ g.rng=daily?Math.imul(+g.day,2654435761)>>>0:Math.floor(Math.random()*4294967296);
+ g.seed=Math.floor(randomTrack()*100000);
+ g.shots=[];g.wave=-10;g.recorded=false;g.route='';g.volley=-1;g.ballLane=null;
+ g.raceKey=[g.day,difficulty,g.chasing?'snow':'classic'].join('.');
+ g.bestAtStart=best
+}
+function blast(){
+ if(mode!=='play'||g.joy<g.charge)return;
+ g.joy=0;g.wave=g.t;g.shots=[];
+ for(const o of g.items){
+   if(!OBSTACLES.has(o.k)||o.k==='rear'||o.done||o.gone||o.z<g.d||o.z>g.d+WAVE_RANGE)continue;
+   o.gone=o.done=true;g.shots.push({...o,z:o.z-g.d})
+ }
+ stopVoice();g.laughUntil=g.t+2.4;
+ if(!muted&&ac)say('air');
+ tone(130,38,.54,.23,'triangle');tone(290,1230,.33,.12);
+ burst(24,'gold',.5);announce('笑声冲击波 · 清除 '+g.shots.length+' 个',1);
+ hud()
+}
+$('blast').onclick=blast;
+$('meter').onclick=$('power').onclick=blast;
+function eventRow(z){
+ const n=Math.floor(z/3000),r=z-n*3000;
+ // Reserve space for hand-authored runs. Advancing next also keeps generated ramps out.
+ if(r>=445&&r<830){g.next=n*3000+830;return true}
+ if(r>=1170&&r<1540){g.next=n*3000+1540;return true}
+ if(r>=2900||n&&r<360){g.next=(n+(r>=2900?1:0))*3000+360;return true}
+ return false
+}
+function attackRows(base,boss,risk){
+ const count=boss?6:risk?4:2;
+ const step=boss?47:risk?51:83;
+ for(let i=0;i<count;i++){
+   const z=base+(boss?60:61)+step*i;
+   const lane=(i+Math.floor(base/3000))%3-1;
+   if(boss||risk){
+     for(let x=-1;x<=1;x++)if(x!==lane) add(boss?['ball','man','pine','ball','man','ball'][i]:'man',z,x);
+   }else add('man',z,lane===1?-1:1);
+   trail(z-15,lane,risk?7:3,risk?3:5)
+ }
+ g.items.sort((a,b)=>a.z-b.z)
+}
+function events(prev){
+ const n=Math.floor(g.d/3000),r=g.d%3000,base=n*3000;
+ const cross=m=>prev.d<base+m&&g.d>=base+m;
+ if(cross(0)&&n){
+   attackRows(base,true,false);say('dudu');announce('巨型肥嘟嘟 · 躲过六轮！',1.15)
+ }
+ if(n&&cross(326)){score(1500);chime();announce('击退肥嘟嘟 +1500 分',1.45)}
+ if(cross(540)){
+   const risk=g.pos>.5;
+   g.route=risk?'险峰':'缓坡';attackRows(base+540,false,risk);
+   announce(risk?'险峰 · 连续换道':'缓坡 · 安全路线',1)
+ }
+ if(cross(777)&&g.route==='险峰'){credit(12);announce('险峰通关 +12 星币',1);chime()}
+ if(cross(810))g.route='';
+ if(r>=1260&&r<1500){
+   const i=Math.floor((r-1260)/60);
+   if(i!==g.volley){
+     g.volley=i;g.ballLane=g.dir;
+     tone(100,44,.52,.22,'triangle');tone(320,180,.23,.1)
+   }
+   if(g.ballLane!==null&&(r-1260)%60>=50){
+     const x=g.ballLane;g.ballLane=null;
+     if(Math.abs(g.pos-x)<.67){
+       g.impactLane=x;g.impactAt=g.t;hit('giant');
+       if(mode!=='play')return
+     }
+     else{score(120);addJoy(5);tone(510,980,.18)}
+   }
+ }else{g.volley=-1;g.ballLane=null}
+ if(!g.recorded&&g.bestAtStart>0&&Math.floor(g.d)>g.bestAtStart){
+   g.recorded=true;g.recordUntil=g.t+2.4;announce('打破纪录！',1.25);
+   if(ac&&!muted&&ac.currentTime>=reservedUntil)laugh('air',true)
+ }
+ if(cross(2000)&&n===1){g.party=g.t+5;announce('奶家全员到齐！',2);chime()}
+ if(g.t-g.wave>.62)g.shots=[]
+}
+function climate(run){
+ const d=run.d,r=d%3000;
+ const cave=clamp(Math.min(r-1770,2050-r)/38);
+ const sector=Math.floor(d/600),u=d%600;
+ const type=((Math.imul(run.seed+Math.floor((sector-1)/4),1103515245)>>>16)+sector)%4;
+ const gain=d<600?0:clamp(Math.min(u-60,435-u)/65)*(1-cave);
+ return {type,gain,cave}
+}
+function statusText(){
+ const r=g.d%3000;
+ if(g.d>=2900&&r>=2900)return '前方 · 巨型肥嘟嘟';
+ if(g.d>=3000&&r<326)return '肥嘟嘟  ·  第 '+Math.min(6,1+Math.floor(Math.max(0,r-13)/47))+' / 6 轮';
+ if(r>=450&&r<540)return '左 / 中  缓坡     右  险峰 +12';
+ if(r>=540&&r<777)return g.route;
+ if(r>=1200&&r<1500)return '巨型雪球 · 换道！';
+ const {type,gain,cave}=climate(g);
+ if(cave)return '山洞 · 注意近处';
+ return gain>.15?['暴风雪','雷暴','极夜',g.seed%2?'横风 →':'← 横风'][type]:''
+}
+function alpineSky(run,sky){
+ const {gain:a,type,cave}=sky,t=run.t;
+ ctx.save();ctx.globalAlpha=a;
+ if(a&&type===2){
+   box(0,0,W,H,grad(0,0,0,H,'#050535','#101861ce','#15275846'));
+   for(const [u,v,s] of flakes)dot(u*W,v*horizon,s+1,'white');
+   dot(.78*W,.18*H,P*.24,'#fffad3');dot(.78*W+.07*P,.18*H-.05*P,P*.21,'#0c1047')
+ }
+ if(a&&type===1){
+   box(0,0,W,H,grad(0,0,0,H,'#13183beb','#4b609d80','#46667c18'));
+   const p=t%3.1;
+   if(p<.52){
+     ctx.globalAlpha=a*(1-p/.52);
+     ctx.save();ctx.translate(W*(.26+.48*(Math.floor(t/3.1)%2)),0);ctx.scale(P/100,horizon/100);
+     path('M0 0L-26 53 -4 49 -30 98 19 39 -3 42 20 0','#ecfbff');ctx.restore()
+   }
+ }
+ if(a&&type===0)box(0,0,W,H,'#e7f7ff78');
+ if(a&&type!==2){
+   const horizontal=type===3,dir=run.seed%2?1:-1;
+   ctx.globalAlpha=a*.73;ctx.strokeStyle='white';ctx.lineWidth=type===0?2.8:1.4;ctx.beginPath();
+   for(const [u,v,s] of flakes){
+     const x=mod(u+dir*t*(horizontal?1.15:.23)*(s+.5),1)*W,y=mod(v+t*(horizontal?.05:.8)*(s+.6),1)*H;
+     ctx.moveTo(x,y);ctx.lineTo(x+(horizontal?P*.52:6)*dir,y+(type===1?29:5))
+   }ctx.stroke()
+ }
+ if(cave){
+   ctx.globalAlpha=cave;
+   box(0,0,W,H,grad(0,horizon,0,feet,'#04071a','#0b1830ed','#08163188'));
+   for(let i=8;i>=0;i--){
+     let z=i*9-mod(run.d,9),[x,y,l]=project(z);
+     ctx.beginPath();ctx.ellipse(x,y,l*1.68,l*1.97,0,Math.PI,TAU);
+     ctx.lineWidth=l*.18;ctx.strokeStyle='#30415c';ctx.stroke();
+     for(const sign of [-1,1]){
+       dot(x+sign*l*1.52,y-l*.85,l*.15,'#ffaf415a');dot(x+sign*l*1.52,y-l*.85,l*.066,'#fff3a7')
+     }
+   }
+   const beam=ctx.createRadialGradient(W/2+run.pos*L*.55,feet,0,W/2+run.pos*L*.55,feet,H*.42);
+   beam.addColorStop(0,'#bdeaffad');beam.addColorStop(1,'#c9faff00');box(0,0,W,H,beam)
+ }
+ ctx.restore()
+}
+function arena(run){
+ const d=run.d,t=run.t,r=d%3000;
+ if(r>=450&&r<540){
+   const z=540-r;
+   for(const lane of [-1,0,1]){
+     const danger=lane===1;
+     cStrip(z,Math.max(-3,z-45),lane-.47,lane+.47,danger?'#ff7825a8':'#00bead96');
+     const [x,y,l]=project(z,lane);
+     if(lane===0)continue;
+     const s=Math.max(12,Math.min(23,l*.38));
+     ctx.save();ctx.translate(x+lane*Math.max(0,s*1.75-l),y);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='900 '+s+'px sans-serif';
+     box(-s*1.5,-s*1.65,s*3,s*1.5,danger?'#bd3d16':'#046467',s*.33);ctx.fillStyle='white';
+     ctx.fillText(danger?'+12':'缓坡',0,-s*.55);ctx.restore()
+   }
+ }
+ if(d>=3000&&r<326){
+   const h=Math.min(H*.226,L*1.6),x=W*.5+Math.sin(r/47*Math.PI)*L*.66,y=horizon+H*.084+Math.sin(t*6)*7;
+   ctx.save();ctx.translate(x,y);ctx.rotate(.09*Math.sin(t*5));
+   drawTex(rival||man,0,0,h*.82,h);
+   ctx.restore();
+   for(let i=0;i<6;i++)box(W*.5+(i-3)*h*.18,horizon-H*.158,h*.16,h*.04,r<60+47*i?'#ff3754':'#58263f',3)
+ }
+ if(run.ballLane!==null)cStrip(7,-4,run.ballLane-.46,run.ballLane+.46,'rgba(247,30,57,'+(.4+.16*Math.sin(t*16))+')')
+}
+function extras(run){
+ const t=run.t,r=run.d%3000;
+ const impact=t-run.impactAt<.18;
+ if(run.ballLane!==null||impact){
+   const f=impact?1:((r-1260)%60)/50,x=W*.5+(impact?run.impactLane:run.ballLane)*L,size=L*(1.34-.22*f);
+   ctx.save();ctx.translate(x,H+size*.22-(H-feet+size*.32)*f);
+   ctx.rotate(-9*t);ctx.drawImage(boulder,-size/2,-size/2,size,size);ctx.restore()
+ }
+ const u=(t-run.wave)/.62;
+ if(u>=0&&u<1){
+   ctx.save();ctx.globalAlpha=1-u;
+   for(const k of [0,.12,.24]){
+     const [x,y,l]=project(WAVE_RANGE*Math.pow(Math.max(0,u-k),1.6));
+     ctx.beginPath();ctx.ellipse(x,y,l*1.62,l*.37,0,0,TAU);ctx.lineWidth=3+6*(1-u);ctx.strokeStyle=k?'#ffae1c':'#fff981';ctx.stroke()
+   }
+   for(const o of run.shots){
+     const [x,y,l]=project(o.z,o.x);
+     ctx.save();ctx.translate(x+(o.x<0?-1:1)*W*u*.38,y-H*.51*Math.sin(2.4*u));ctx.rotate(u*8);
+     ctx.scale(1-u*.6,1-u*.6);ctx.translate(-x,-y);
+     obstacle(o,o.z,t);ctx.restore()
+   }ctx.restore()
+ }
+ if(run.party>t){
+   const h=Math.min(W/8.6,L*.46,H*.095),k=clamp(Math.min(run.party-t,t-run.party+5)*2);
+   ctx.save();ctx.globalAlpha=k;
+   Object.keys(pets).forEach((id,i)=>{
+     const x=W/2+(i-4)*h*.87,y=H*.37+Math.sin(7*t+i)*h*.14;
+     drawTex(animals[id],x,y,h*.85,h)
+   });ctx.restore()
+ }
+}
+function emotion(run){
+ const shocked=run.t-run.lastHitT<.65&&run.lastHit;
+ const scared=run.chasing?run.gap<10:run.lives===1;
+ if(!shocked&&(!scared||run.recordUntil>run.t||run.laughUntil>run.t))return;
+ const x=clamp(W*.5+run.pos*L+P*.45,P*.26,W-P*.26),y=feet-P*(run.alt+(run.duck?.86:1.23));
+ ctx.save();ctx.translate(x,y);ctx.scale(P/145,P/145);ctx.rotate(Math.sin(run.t*24)*.11);
+ dot(0,0,33,'#12336a');dot(0,0,30,shocked?'#ffcf39':'#ffe67f');
+ for(let sign of [-1,1]){dot(sign*13,-7,10,'white');dot(sign*13,-7,shocked?3:6,'#152d53')}
+ if(shocked){dot(0,14,7,'#472138',10);path('M-29-24l-8-10M-20-32l-1-10',null,'white',4)}
+ else{path('M-12 16l6-6 6 5 6-5 6 6',null,'#472138',4);path('M26-14q17 20 4 21Q18 7 26-14','#39caff','white',2)}
+ ctx.restore()
+}
+// Public scores are opt-in. Read comments, never send a token or post on behalf of players.
+const leaderboardURL='https://api.github.com/repos/shawnkentt/naiwa-snow-rush/issues/1/comments';
+$('lockScore').onclick=()=>{
+ if(mode!=='end'||g.revived||g.finalized)return;
+ recordScore();$('submission').open=true;
+};
+function recordScore(){
+ if(mode!=='end'||g.revived||g.finalized)return;
+ g.finalized=true;
+ best=Math.max(best,Math.floor(g.d));save(recordKey(),best);
+ label('best',best);label('top',best);
+ $('revive').disabled=true;show('lockScore',false);show('submission',true);
+ if(wallet>=REVIVE_COST)show('secondLife',false);
+ const distance=Math.floor(g.d),key='scores.'+g.raceKey;
+ const [m,p]=get(key,'0,0').split(',').map(Number);
+ save(key,[Math.max(m,distance),Math.max(p,g.points)].join(','));
+ $('proof').value='NW1.'+g.raceKey+'.'+distance+'.'+g.points;
+ label('copyRun','复制成绩码')
+}
+$('copyRun').onclick=async()=>{
+ if(mode!=='end'||!g.finalized||g.revived)return;
+ const input=$('proof');
+ try{await navigator.clipboard.writeText(input.value);label('copyRun','已复制 · 去发表')}
+ catch{input.focus();input.select();input.setSelectionRange(0,input.value.length);label('copyRun','请长按复制')}
+};
+function aggregate(rows,key){
+ const board=new Map();
+ for(const row of rows){
+   const match=/^NW1\.((?:free|\d{8})\.(?:easy|normal|hard)\.(?:classic|snow))\.(\d{1,8})\.(\d{1,11})$/.exec((row.body||'').trim());
+   if(!match||match[1]!==key||!row.user?.login)continue;
+   const name=row.user.login,entry=board.get(name)||{name,d:0,p:0};
+   entry.d=Math.max(entry.d,+match[2]);entry.p=Math.max(entry.p,+match[3]);board.set(name,entry)
+ }
+ return [...board.values()]
+}
+let rankSort='d',boardEpoch=0,rankRows=[],rankDay=false;
+function currentBoard(){return [rankDay?dayKey():'free',difficulty,chaseMode?'snow':'classic'].join('.')}
+function displayBoard(){
+ const key=currentBoard();
+ const [d,p]=get('scores.'+key,'0,0').split(',');
+ label('boardInfo',levels[difficulty].title+' · '+(chaseMode?'雪崩':'经典')+' · '+(rankDay?dayKey():'常规赛道'));
+ label('localMark','本机最佳　'+d+' m　'+p+' 分');
+ $('rankDay').setAttribute('aria-pressed',String(rankDay));$('rankFree').setAttribute('aria-pressed',String(!rankDay));
+ $('byDistance').setAttribute('aria-pressed',String(rankSort==='d'));$('byScore').setAttribute('aria-pressed',String(rankSort==='p'));
+ const list=$('standings');list.textContent='';
+ const entries=aggregate(rankRows,key).sort((a,b)=>b[rankSort]-a[rankSort]||b.p-a.p||b.d-a.d);
+ for(const [i,entry] of entries.slice(0,50).entries()){
+   const li=document.createElement('li');
+   for(const value of [i+1,entry.name,entry.d+' m',entry.p+' 分']){
+     const cell=document.createElement('span');cell.textContent=value;li.appendChild(cell)
+   }
+   list.appendChild(li)
+ }
+ return entries.length
+}
+async function loadBoard(){
+ const id=++boardEpoch;rankRows=[];displayBoard();label('rankStatus','正在读取公开成绩…');
+ try{
+   for(let page=1;;page++){
+     const response=await fetch(leaderboardURL+'?per_page=100&page='+page,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+     if(!response.ok)throw Error();
+     const arr=await response.json();if(id!==boardEpoch)return;
+     rankRows.push(...arr);if(arr.length<100)break
+   }
+   label('rankStatus',displayBoard()?'每人分别取最高分和最远距离 · 前 50 名':'这个分组还没有公开成绩')
+ }catch{if(id===boardEpoch){rankRows=[];label('rankStatus','公开榜暂时无法连接，稍后请刷新。')}}
+}
+$('ranks').onclick=()=>{
+ mode='rank';rankDay=daily;show('modal',true);
+ for(const key of ['result','how','store','prefs'])show(key,false);
+ show('ranking',true);loadBoard()
+};
+$('boardClose').onclick=home;
+$('refreshBoard').onclick=loadBoard;
+$('rankFree').onclick=()=>switchBoard(false);$('rankDay').onclick=()=>switchBoard(true);
+function switchBoard(day){
+ rankDay=day;const count=displayBoard();
+ if(rankRows.length)label('rankStatus',count?'每人分别取最高分和最远距离 · 前 50 名':'这个分组还没有公开成绩')
+}
+$('byDistance').onclick=()=>{rankSort='d';displayBoard()};
+$('byScore').onclick=()=>{rankSort='p';displayBoard()};
+$('daily').onclick=()=>{
+ daily=!daily;$('daily').setAttribute('aria-pressed',String(daily));
+ label('daily',daily?'✓ 今日赛道':'每日挑战');selectMode(chaseMode)
+};

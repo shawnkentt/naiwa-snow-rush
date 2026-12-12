@@ -10,19 +10,20 @@ function earn(k){
  if(badges.has(k))return;
  badges.add(k);g.medals.push(trophies[k]);save('badges',[...badges].join(','))
 }
-const REVIVE_COST=100;
+const REVIVE_COST=300;
 function settle(){
  // Only bank the coins earned since the previous finish of this run.
  wallet+=g.coins-g.banked;g.banked=g.coins;save('wallet',wallet)
 }
 $('revive').onclick=()=>{
- if(mode!=='end'||wallet<REVIVE_COST)return;
+ if(mode!=='end'||g.finalized||wallet<REVIVE_COST)return;
+ g.revived=true;g.recordUntil=0;g.recorded=true;
  mode='play';wallet-=REVIVE_COST;save('wallet',wallet);
  stopVoice();holding=false;touch=null;
  if(g.chasing){g.gap=g.shownGap=30;g.peril=false}
  else g.lives=1;
  Object.assign(g,{shield:2,reviveUntil:g.t+2,immune:0,shake:0,air:0,fly:0,alt:0,duck:0,flip:false,turnAt:null,
-   fever:0,fuseTime:0,zoom:0,buffer:0,usedHop:false,iceVel:0,pos:g.dir,
+   fuseTime:0,zoom:0,buffer:0,usedHop:false,iceVel:0,pos:g.dir,
    lastHit:'',lastHitT:-10,reason:'',combo:0,mult:1,fx:[],tracks:[],lastFrame:-1});
  historyFrames=[];resume();chime();announce('复活成功 · 保护 2 秒',1.3);
  capture(true);hud();render(g)
@@ -65,21 +66,30 @@ function capture(force){
  while(historyFrames.length>1&&g.t-historyFrames[0].t>5)historyFrames.shift()
 }
 function report(ended){
- show('recap',ended);show('watch',ended);show('secondLife',ended);
+ show('recap',ended);show('watch',ended);show('secondLife',ended);show('submission',false);show('lockScore',false);
  if(!ended)return;
  settle();
+ $('submission').open=false;$('proof').value='';
+ show('lockScore',!g.revived&&wallet>=REVIVE_COST);
+ if(!g.revived&&wallet<REVIVE_COST)recordScore();
  $('revive').disabled=wallet<REVIVE_COST;
- label('funds','余额 '+wallet+' 星币 · '+(wallet<REVIVE_COST?'还差 '+(REVIVE_COST-wallet)+' 枚':g.chasing?'恢复 30 米领先':'恢复 1 颗心'));
+ label('funds','余额 '+wallet+' 星币 · '+(wallet<REVIVE_COST?'还差 '+(REVIVE_COST-wallet)+' 枚':g.chasing?'恢复 30 米领先':'恢复 1 颗心')+(g.revived?' · 已复活，本局不计榜':' · 复活后整局不计榜'));
  const joke=g.reason.includes('肥嘟嘟')?'“我的胆子还是太大了。”':g.reason.includes('雪崩')?'“说好的粉雪，怎么是整座山？”':g.reason.includes('木栏')?'“腿短也算事故原因吗？”':'“刚才那段，能剪掉吗？”';
  label('recap',(g.reason||'失去平衡')+'  ·  '+Math.round(g.speed*3.6)+' km/h\n'+g.points+' 分  ·  最长完美连击 '+g.maxCombo+'  ·  甩掉肥嘟嘟 '+g.dodges+' 次\n离队伙伴  '+(g.lost.join('、')||'无')+(g.medals.length?'\n新成就  '+g.medals.join('、'):'')+'\n'+joke);
- label('watch','▶  回放最后 '+Math.round(historyFrames.at(-1).t-historyFrames[0].t)+' 秒')
+ label('watch','▶  慢镜重播 · 最后 '+Math.round(historyFrames.at(-1).t-historyFrames[0].t)+' 秒')
 }
+let replayZoom=0,punchline=false;
 function stopReplay(){
+ replayZoom=0;
  mode='end';show('cinema',false);show('modal',true);show('stop',true);render(g);hud()
 }
 function playFrame(dt){
  const start=historyFrames[0].t,duration=historyFrames.at(-1).t-start;
- elapsed+=dt*(slow?.25:1);
+ elapsed+=dt*(slow||duration-elapsed<.54?.25:1);
+ replayZoom=.52*clamp(1-(duration-elapsed)/.67);
+ if(duration-elapsed<=.05&&!punchline){
+   punchline=true;tone(440,68,.32,.23,'sawtooth');tone(128,670,.27,.22,'triangle',.27);tone(610,135,.36,.16,'square',.5)
+ }
  if(elapsed>duration+.36){stopReplay();return}
  let live=g;
  try{
@@ -88,7 +98,7 @@ function playFrame(dt){
  }finally{g=live}
 }
 $('watch').onclick=()=>{
- stopVoice();mode='replay';elapsed=0;show('modal',false);show('stop',false);show('cinema',true);playFrame(0)
+ stopVoice();mode='replay';elapsed=0;punchline=false;show('modal',false);show('stop',false);show('cinema',true);playFrame(0)
 };
 $('quarter').onclick=()=>{slow=!slow;label('quarter',slow?'0.25×':'1×');$('quarter').setAttribute('aria-pressed',String(slow))};
 $('done').onclick=stopReplay;

@@ -3,14 +3,14 @@ const zones=['晴雪山麓','蓝冰湖','雪松峡谷','晚霞小镇','极光山
 const pets={dog:'奶狗',egg:'奶蛋',cat:'奶猫',bunny:'奶兔',hen:'奶鸡',mouse:'奶鼠',bean:'奶豆',fish:'奶鱼',puff:'奶屁'};
 const DOG_INTERVAL=60;
 const skills=['每 60 秒增加 20% 笑气','能挡两次撞击','吸附邻道星币','空中再跳一次','按住上滑或跳跃键滑翔','星币翻倍','缩小身体和碰撞范围','冰面提速，换道更稳','上场时笑气 +20%'];
-const hazards={rear:'失控车',jump:'木栏',duck:'横杆',man:'雪人',dudu:'肥嘟嘟',deer:'驯鹿',car:'雪地车',ball:'滚雪球',cable:'低空缆车',pine:'倒松',hole:'碎冰',pit:'断崖'};
+const hazards={giant:'巨型雪球',rear:'失控车',jump:'木栏',duck:'横杆',man:'雪人',dudu:'肥嘟嘟',deer:'驯鹿',car:'雪地车',ball:'滚雪球',cable:'低空缆车',pine:'倒松',hole:'碎冰',pit:'断崖'};
 const vault=new Set(['jump','pine','hole','pit']),moving=new Set(['deer','car','cable','dudu']);
 const riding=k=>g.rides.includes(k);
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-function shuffle(list){let out=[];while(list.length)out.push(...list.splice(Math.floor(Math.random()*list.length),1));return out}
+const pick=a=>a[Math.floor(randomTrack()*a.length)];
+function shuffle(list){let out=[];while(list.length)out.push(...list.splice(Math.floor(randomTrack()*list.length),1));return out}
 function expedition(){
- return {seed:Math.random()*500,stage:0,petBag:[],dogAt:0,eggHp:0,usedHop:false,hopBase:0,iceVel:0,
-  fusion:'',fuseTime:0,zoom:0,combo:0,maxCombo:0,perfects:0,points:0,mult:1,fever:0,
+ return {seed:0,stage:0,petBag:[],dogAt:0,eggHp:0,usedHop:false,hopBase:0,iceVel:0,
+  fusion:'',fuseTime:0,zoom:0,combo:0,maxCombo:0,perfects:0,points:0,mult:1,
   peril:false,scream:0,beat:0,closeCalls:0,lost:[],lastHit:'',lastHitT:-10,reason:'',rearAt:1100,duduVoice:-30,dodges:0,
   medals:[],banked:0,lastFrame:-1,duckAt:-2,jumpAt:-2,moveAt:-2,fromLane:0}
 }
@@ -20,21 +20,21 @@ function zoneAt(d){
 }
 function newPet(){
  if(!g.petBag.length)g.petBag=shuffle([shuffle(['dog','hen','egg']),shuffle(['cat','mouse','bean']),shuffle(['puff','bunny','fish'])]).flat();
- let j=g.petBag.findIndex(k=>!riding(k));return g.petBag.splice(Math.max(0,j),1)[0]
+ if(daily)return g.petBag.shift();let j=g.petBag.findIndex(k=>!riding(k));return g.petBag.splice(Math.max(0,j),1)[0]
 }
 function hazardType(z,i,type,weave){
  if(z<340||type==='ramp')return type;
  if(!weave&&z>=g.rearAt){
-   g.rearAt=z+(g.tuning.slalom?230:320)+Math.random()*100;
+   g.rearAt=z+(g.tuning.slalom?230:320)+randomTrack()*100;
    return 'rear'
  }
  if(z>=g.duduAt){
    const spacing=g.tuning.slalom?(z>1600?110:175):(z>2000?145:235);
-   g.duduAt=z+spacing+Math.random()*95;return 'dudu'
+   g.duduAt=z+spacing+randomTrack()*95;return 'dudu'
  }
  if(weave)return pick(['deer','car','ball']);
  const pool=[['deer','ball'],['hole','hole','pit','deer'],['pine','pine','ball','deer'],['car','car','cable','pit'],['cable','pit','deer','ball'],['ball','pit','hole','pine']][zoneAt(z)];
- return i%3===1||Math.random()<Math.min(.54,z/4400)?pick(z>1700?[...pool,'cable','ball','pine','car','deer','pit','hole']:pool):type
+ return i%3===1||randomTrack()<Math.min(.54,z/4400)?pick(z>1700?[...pool,'cable','ball','pine','car','deer','pit','hole']:pool):type
 }
 function specialRow(k,z,v,route){
  let safe=route??pick([-1,0,1]),blocked=[-1,0,1].filter(n=>n!==safe);
@@ -62,6 +62,7 @@ function specialRow(k,z,v,route){
 // Mark the destination first. The crossing is finished before the board enters the collision slab.
 function moveObjects(){
  for(const o of g.items){
+   if(o.gone)continue;
    if(o.k==='rear'){
      const eta=(o.z-g.d)/courseSpeed(o.z);
      if(!o.locked&&eta<=1.28){
@@ -119,7 +120,7 @@ function tickExtras(dt){
  let stage=zoneAt(g.d);
  if(g.stage!==stage){g.stage=stage;announce(zones[stage],1.15)}
  if(g.d>=3000)earn('tour');
- for(const k of ['fever','fuseTime','zoom'])g[k]=Math.max(0,g[k]-dt);
+ for(const k of ['fuseTime','zoom'])g[k]=Math.max(0,g[k]-dt);
  if(riding('dog')&&g.t>=g.dogAt&&!g.fly){
    g.dogAt=g.t+DOG_INTERVAL;announce('奶狗助笑 +20%',.75);addJoy(g.charge/5);burst(16,'gold')
  }
@@ -129,6 +130,8 @@ function tickExtras(dt){
  }else{
    g.iceVel=0;g.pos+=clamp(g.dir-g.pos,-dt*6.65,dt*6.65)
  }
+ const wind=climate(g);
+ if(wind.gain&&wind.type===3&&!g.fly)g.pos=clamp(g.pos+(g.seed%2?1:-1)*dt*wind.gain*2.5,-1,1);
  moveObjects()
 }
 function passed(o){
@@ -143,6 +146,6 @@ function passed(o){
  if(g.combo===10)earn('perfect');
  addJoy(5);
  if(g.combo%50===0){
-   if(g.fever!==BONUS_TIME)startBonus();announce(g.combo+' 连完美 · 双倍得分',1.15)
+   addJoy(g.charge);announce(g.combo+' 连完美 · 笑气已满',1.15)
  }else announce('完美 ×'+g.combo,.55)
 }

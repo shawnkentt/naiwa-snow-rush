@@ -7,11 +7,12 @@ const levels={
  normal:{title:'标准',speed:1.10,interval:1.14,first:135,spacing:235,lateGain:.22,desc:'后半程连续换道、跳跃和下蹲。坐骑和道具至少间隔 235 米。'},
  hard:{title:'极限',speed:1.46,interval:.82,first:200,spacing:360,lateGain:.30,
    lead:32,charge:180,firstRival:450,rampEvery:10,buildUp:400,slalom:true,
-   desc:'雪崩紧追，后程连续变道。180 点笑气开启双倍得分，坐骑和道具至少间隔 360 米。'}
+   desc:'雪崩紧追，后程连续变道。180 点笑气可释放冲击波，坐骑和道具至少间隔 360 米。'}
 };
+let daily=false;
 let difficulty=get('level','normal');
 if(!Object.hasOwn(levels,difficulty))difficulty='normal';
-const recordKey=()=> (chaseMode?'chaseBest':'best')+(difficulty==='normal'?'':'.'+difficulty);
+const recordKey=()=> 'ranked.'+(daily?(mode==="play"||mode==="end"||mode==="pause"?g.day:dayKey())+".":"")+(chaseMode?'chaseBest':'best')+(difficulty==='normal'?'':'.'+difficulty);
 function selectLevel(level){
  difficulty=level;save('level',level);
  for(let key of Object.keys(levels))$(key).setAttribute('aria-pressed',String(key===level));
@@ -94,7 +95,7 @@ function muteUI(){
 }
 muteUI();
 $('volume').onclick=()=>{unlock();muted=!muted;if(muted)stopVoice();save('muted',+muted);muteUI();if(!muted)tone(590,890,.2)};
-const TUTORIAL_END=10, FLIGHT_TIME=5, MAGNET_TIME=6, CHARGE=140, BONUS_TIME=6;
+const TUTORIAL_END=10, FLIGHT_TIME=5, MAGNET_TIME=6, CHARGE=140, WAVE_RANGE=60;
 const OBSTACLES=new Set(Object.keys(hazards));
 const isPower=k=>k==='fly'||k==='magnet';
 function init(){
@@ -115,12 +116,13 @@ function placeReward(z,gap,type,lane){
  if(type==='ramp'||at<g.rewardAt)return;
  const n=g.rewardIndex++;
  const kind=n%2?(n%4===1?'magnet':'fly'):newPet();
- const side=lane===0?(Math.random()<.5?-1:1):0;
+ const side=lane===0?(randomTrack()<.5?-1:1):0;
  add(kind,at,side);
- g.rewardAt=at+g.tuning.spacing*(1+Math.random()*.22)
+ g.rewardAt=at+g.tuning.spacing*(1+randomTrack()*.22)
 }
 function populate(){
  while(g.next<g.d+112){
+ if(eventRow(g.next))continue;
  let z=g.next,i=g.row++,v=courseSpeed(z),lane=g.last;
  const progress=clamp((z-80)/(g.tuning.buildUp??620));
  const initial=2.25-(g.tuning.speed-.9)*1.25;
@@ -128,7 +130,7 @@ function populate(){
  // Normal rows approach sooner, but preserve the timed gaps for special sequences below.
  let gap=Math.max(22,v*seconds*(1-(g.tuning.slalom?.06:.10)*lateProgress(z)));
  let type=i<4?['jump','duck','man','ramp'][i]:i%(g.tuning.rampEvery??8)===3?'ramp':
-   ['jump','duck','man','mix','man','mix','duck','jump'][Math.floor(Math.random()*8)];
+   ['jump','duck','man','mix','man','mix','duck','jump'][Math.floor(randomTrack()*8)];
  // In extreme mode, link three rows with a marked route from one edge to the other.
  const weave=g.tuning.slalom&&i>=26&&i%10>=6&&i%10<=8;
  type=hazardType(z,i,type,weave);
@@ -147,11 +149,11 @@ function populate(){
  for(let j=0;j<7;j++){let p=(j+1)/8;add('coin',z+v*1.56*p,lane,.3+4*p*(1-p)*1.35)}
  gap=Math.max(gap,v*2.34)
  }else if(type==='man'){
- let old=lane;lane=i===2?-1:lanes.filter(a=>a!==old)[Math.floor(Math.random()*2)];add('man',z,old);
+ let old=lane;lane=i===2?-1:lanes.filter(a=>a!==old)[Math.floor(randomTrack()*2)];add('man',z,old);
  if(i>=2)add('man',z,lanes.find(a=>a!==lane&&a!==old));
  trail(z-Math.min(gap*.47,12),lane,5)
  }else if(type==='mix'){
- let p=Math.floor(Math.random()*3);lanes.forEach((l,n)=>add(['man','jump','duck'][(p+n)%3],z,l));
+ let p=Math.floor(randomTrack()*3);lanes.forEach((l,n)=>add(['man','jump','duck'][(p+n)%3],z,l));
  lane=lanes[(4-p)%3];trail(z-11,lane,3)
  }else{
  for(let l of lanes)add(type,z,l);
@@ -171,7 +173,8 @@ function scene(home){
 }
 function start(){
  if($('start').disabled)return;
- unlock();stopVoice();historyFrames=[];holding=false;g=init();mode='play';scene(false);show('hearts',!g.chasing);show('chase',g.chasing);
+ if(mode==='end')recordScore();
+ unlock();stopVoice();historyFrames=[];holding=false;if(daily){mode='home';best=Number(get(recordKey(),0))}g=init();beginTrack();mode='play';scene(false);show('hearts',!g.chasing);show('chase',g.chasing);
  if(g.chasing)announce('别让雪崩追上你！',1.85);chime();trail(7,0,5);populate();hud();render(g);last=performance.now()
 }
 function resultFace(pose){
@@ -191,11 +194,11 @@ function stopVoice(){
  for(const btn of ['hearFlight','hearCrash','hearDudu','hearNiu'])$(btn).classList?.remove?.('playing')
 }
 function panel(ended){touch=null;holding=false;
- stopVoice();mode=ended?'end':'pause';let m=Math.floor(g.d),pb=m>best;
- if(ended){best=Math.max(best,m);save(recordKey(),best);$('best').textContent=best}
+ stopVoice();mode=ended?'end':'pause';let m=Math.floor(g.d),pb=!g.revived&&m>best;
+
  breeze();
  $('outcome').textContent=ended?(pb?'新纪录！':g.chasing?'被雪崩追上了':'奶蛙摔倒了'):'休息一下';
- label('summary',g.tuning.title+'难度 · 坐骑最高叠到 '+g.peak+' 层');
+ label('summary',(g.revived?'已复活 · 不计榜　':'')+g.tuning.title+'难度 · 坐骑最高叠到 '+g.peak+' 层');
  label('tricks',(g.chasing?'雪崩追逐':'经典模式')+'  ·  翻转 '+g.turns+' 圈  ·  双翻 '+g.doubles+' 次');
  $('stat').textContent=m+' m';$('sum').textContent=g.coins;$('top').textContent=best;
  $('again').textContent=ended?'再来一局':'继续游戏';
@@ -205,8 +208,8 @@ function panel(ended){touch=null;holding=false;
  show('prefs',false);show('modal',true);show('result',true);show('how',false);
  if(ended&&pb){chime();queued=setTimeout(()=>{if(mode==='end')laugh('air',true)},1900)}
 }
-function resume(){unlock();mode='play';show('modal',false);last=performance.now()}
-function home(){if(mode==='pause')settle();mode='home';breeze();stopVoice();scene(true);ctx.clearRect(0,0,W,H)}
+function resume(){unlock();mode='play';hud();show('modal',false);last=performance.now()}
+function home(){if(mode==='end')recordScore();show('ranking',false);if(mode==='pause')settle();mode='home';selectMode(chaseMode);breeze();stopVoice();scene(true);ctx.clearRect(0,0,W,H)}
 $('back').onclick=home;$('again').onclick=()=>mode==='pause'?resume():start();
 $('stop').onclick=()=>{if(mode==='play')panel(false)};
 $('info').onclick=()=>{mode='how';show('prefs',false);show('modal',true);show('result',false);show('how',true)};
@@ -298,19 +301,11 @@ function credit(n){
  g.coins+=n;score(n*10*g.mult);
  addJoy(n)
 }
-function score(base){
- const earned=base*(g.fever?2:1);
- g.points+=earned;return earned
-}
-function startBonus(){
- g.fever=BONUS_TIME;chime();burst(34,'gold',.65);
- announce('笑气满格 · 双倍得分！',1.1);
- if(muted||!ac)g.laughUntil=g.t+2.4;
- else say('air')
-}
+function score(base){g.points+=base;return base}
 function addJoy(n){
- g.joy+=n;
- if(g.joy>=g.charge){g.joy-=g.charge;startBonus()}
+ if(g.joy>=g.charge)return;
+ g.joy=Math.min(g.charge,g.joy+n);
+ if(g.joy===g.charge){chime();announce('笑气已满 · 点击释放',1.2)}
 }
 function mount(k){
  if(g.rides.length===3||riding(k)){
@@ -454,7 +449,7 @@ function update(dt){
  for(let p of g.dropped)p.age+=dt;
  g.dropped=g.dropped.filter(p=>p.age<.62);
  for(let k of ['rebound','shield','magnet','land','immune','shake','buffer','duck'])g[k]=Math.max(0,g[k]-dt);
- tickExtras(dt);
+ tickExtras(dt);events(prev);if(mode!=='play')return;
  if(g.fly)soar(dt);
  else if(g.air>0){
  g.air=Math.max(0,g.air-dt*(holding&&riding('hen')&&!g.flip&&g.air<.52?.43:1));let a=g.air/g.duration;g.alt=g.hopBase*a+4*a*(1-a)*(g.flip?1.99:1.17);
@@ -475,7 +470,7 @@ function hud(){
  show('fusion',g.fuseTime>0);
  if(g.fuseTime)label('fusion',g.fusion+'  '+Math.ceil(g.fuseTime)+' s');
  label('pack',g.rides.map(k=>pets[k]+(k==='egg'?'·'+g.eggHp:'')).join(' '));
- label('region',zones[g.stage]+' · '+g.points+' 分 ×'+(g.mult*(g.fever?2:1)));
+ label('region',zones[g.stage]+' · '+g.points+' 分 ×'+g.mult);
  if(g.chasing){
    label('gap','领先 '+Math.ceil(g.gap)+' m · 时速 '+Math.round(g.speed*3.6)+' km/h');
    $('chase').classList.toggle('danger',g.gap<15);
@@ -487,9 +482,11 @@ function hud(){
  }
  label('dist',Math.floor(g.d));label('coins',g.coins);
  [...$('hearts').children].forEach((el,i)=>el.style.opacity=i<g.lives?1:.24);
- $('fill').style.width=100*(g.fever?g.fever/BONUS_TIME:g.joy/g.charge)+'%';
- $('fill').style.background=g.fever?'linear-gradient(#ff98be,#f53168)':'';
- label('power',g.fever?'双倍得分 '+g.fever.toFixed(1)+' s':'笑气 '+g.joy+' / '+g.charge);
+ $('fill').style.width=100*g.joy/g.charge+'%';
+ const charged=g.joy>=g.charge;
+ show('blast',charged&&mode==='play');
+ label('power',charged?'点击释放 · F':'笑气 '+g.joy+' / '+g.charge);
+ label('eventName',statusText()||(g.day!=='free'?'每日挑战':''));
  let tip=g.t<g.until?g.message:'';
  if(g.t<TUTORIAL_END&&!tip&&!g.flip&&!g.fly){
  let o=g.items.find(a=>!pets[a.k]&&!isPower(a.k)&&a.k!=='coin'&&a.z>g.d+.3&&a.z-g.d<g.speed*(a.k==="man"?1.34:a.k==="ramp"?1.1:.88)&&Math.abs(a.x-g.dir)<.5);
@@ -501,7 +498,7 @@ function hud(){
 let touch=null;
 addEventListener("resize",()=>{if(g&&(mode==="pause"||mode==="end"))render(g)});
 addEventListener('pointerdown',e=>{
- if(e.target.closest('button,a,#modal'))return;
+ if(e.target.closest('button,a,#modal,#meter,#power'))return;
  if(mode==='play'&&e.isPrimary!==false){unlock();touch={x:e.clientX,y:e.clientY,id:e.pointerId}}
  else if(mode==='home'&&(W>H?e.clientX>W*.49:e.clientY>H*.32&&e.clientY<H*.77)){
  unlock();if(decoded.air)decoded.air.then(()=>{if(mode==='home')laugh('air',true)})
@@ -521,6 +518,8 @@ addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  let k=e.code,act={ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'}[k];
  if(k==='Tab')return;
+ if(mode==='rank'){if(k==='Escape')home();return}
+ if(k==='KeyF'&&mode==='play'){if(!e.repeat)blast();return}
  if(e.target.closest('button')&&(k==='Enter'||k==='Space'&&mode!=='play')&&e.target.matches(':focus-visible'))return;
  if(!act&&!['Escape','KeyP','Enter'].includes(k))return;
  e.preventDefault();if(e.repeat)return;
