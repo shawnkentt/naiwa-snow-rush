@@ -215,3 +215,5 @@ details{text-align:left;font-size:15px}summary{cursor:pointer;padding:10px 0}
 #bossMeter.close{background:#922344ed}#bossMeter.close #bossFill{background:#ffdb43}
 @media(max-width:800px){#bossMeter{bottom:auto;top:calc(var(--top) + 150px);width:115px;padding:5px;font-size:11px}}
 @media(max-height:525px){#bossMeter{top:calc(var(--top) + 103px);bottom:auto;width:112px;padding:4px;font-size:11px}}
+#signature{position:absolute;inset-inline:0;bottom:max(7px,env(safe-area-inset-bottom));text-align:center;font:600 clamp(11px,1.5vmin,15px)/1.25 system-ui,sans-serif;letter-spacing:.045em;color:#234e77;text-shadow:0 1px 2px white,0 0 5px white;pointer-events:none}
+@media(orientation:portrait) and (max-height:740px){#launch{top:calc(76% - env(safe-area-inset-bottom)*.6)}}
