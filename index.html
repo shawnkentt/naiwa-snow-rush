@@ -30,7 +30,7 @@
 <div id="levels" role="group" aria-label="难度">
 <button id="easy">轻松</button><button id="normal">标准</button><button id="hard">极限</button></div>
 <button class="primary" id="start"><svg><use href="#go"/></svg>开始游戏</button>
-<div class="league"><select id="course" aria-label="选择赛道"><option value="free">混合赛道</option><option value="slope">晴雪山麓</option><option value="lake">蓝冰湖</option><option value="forest">雪松峡谷</option><option value="town">晚霞小镇</option><option value="aurora">极光山口</option><option value="storm">白风暴</option></select><button id="ranks"><svg><use href="#cup"/></svg>全球榜</button></div></div>
+<div class="league"><select id="course" aria-label="选择赛道"><option value="free">混合赛道</option><option value="slope">晴雪山麓</option><option value="lake">蓝冰湖</option><option value="forest">雪松峡谷</option><option value="town">晚霞小镇</option><option value="aurora">极光山口</option><option value="storm">白风暴</option></select></div></div>
 </div>
 <div id="record" class="pill"><svg><use href="#cup"/></svg><span id="badge">标准</span>最佳 <strong id="best">0</strong> m</div>
 <button id="boutique" aria-label="衣橱 · 成就" class="pill"><svg viewBox="0 0 24 24"><path d="M8 3 2 7l3 5 3-2v11h9V10l3 2 2-5-6-4Q12 10 8 3Z" fill="#ffcf1e" stroke="#fff"/></svg>衣橱 · 成就</button>
@@ -48,16 +48,7 @@
 <nav><button id="settings" aria-label="音效设置"><svg viewBox="0 0 24 24"><path d="M9.4 4 10 1.8h4l.6 2.2 2.5 1.4 2.3-.6 2 3.5-1.6 1.8v3.8l1.6 1.8-2 3.5-2.3-.6-2.5 1.4-.6 2.2h-4L9.4 20l-2.5-1.4-2.3.6-2-3.5 1.6-1.8v-3.8L2.6 8.3l2-3.5 2.3.6Z"/><circle cx="12" cy="12" r="3.4"/></svg></button><button id="volume" aria-label="关闭声音"><svg><use href="#sound"/></svg></button><button id="info" aria-label="玩法说明"><svg><use href="#help"/></svg></button><button id="stop" aria-label="暂停" hidden><svg><use href="#pause"/></svg></button></nav>
 <div id="cinema" hidden><b>回放</b><input aria-label="回放进度" id="timeline" type="range" min="0" max="1" step=".001" value="0"><button id="quarter" aria-label="切换四分之一倍速">1×</button><button id="done">退出</button></div>
 <div id="modal" hidden>
-<section id="ranking" hidden>
-<button id="boardClose" class="round" aria-label="关闭榜单"><svg><use href="#exit"/></svg></button>
-<h2>全球榜</h2><div id="boardInfo"></div>
-<div class="league"><select id="rankTrack" aria-label="选择赛道"><option value="free">混合赛道</option><option value="slope">晴雪山麓</option><option value="lake">蓝冰湖</option><option value="forest">雪松峡谷</option><option value="town">晚霞小镇</option><option value="aurora">极光山口</option><option value="storm">白风暴</option></select></div>
-<div id="localMark"></div>
-<div class="league"><button id="byDistance">最远距离</button><button id="byScore">最高得分</button></div>
-<ol id="standings"></ol><p id="rankStatus"></p>
-<button id="refreshBoard">刷新成绩</button>
-<small>在主页切换难度和玩法。榜单采用 GitHub 玩家自报成绩，未经防作弊验证。各赛道单独排名。</small>
-</section>
+
 <section id="store" hidden>
 <button class="round" id="shopClose" aria-label="关闭衣橱"><svg><use href="#exit"/></svg></button>
 <h2>奶蛙衣橱</h2><div class="cash"><svg><use href="#coin"/></svg><span id="balance">0</span> 星币</div>
@@ -90,9 +81,9 @@
 <p><strong>后程加速</strong>　两种模式都从 1000 米开始再次提速，到 4000 米达到最高常规速度。轻松、标准、极限分别比 1000 米时快 14%、22%、30%。</p>
 <p><strong>雪道分岔</strong>　路口三道都有障碍，缓坡有 5 排混合障碍，橙色险峰有 6 排密集障碍，跑完多得 12 枚星币。巨型雪球追击时前方仍有障碍，避开红道，沿金币提示换道、跳跃或下蹲。</p>
 <p><strong>山口决战</strong>　每 3000 米迎战超人强，避开小 GG Bond 的红色落点，在剩下的雪道跳跃或下蹲，撑过 6 轮攻击获得 1500 分。山洞里视野缩短，横风中逆风换道较慢。</p>
-<p><strong>选择赛道</strong>　混合赛道每 500 米切换场景，也可选择一种场景跑完全程。结算时如可复活，先选「结束本局并记分」，再展开「提交全球榜」。</p>
+<p><strong>选择赛道</strong>　混合赛道每 500 米切换场景，也可选择一种场景跑完全程。本机自动保存未复活的最佳纪录。</p>
 <p><strong>山谷迷雾</strong>　1500 米后会间歇起雾，越往后雾越浓。留意红色落点和失控车的喇叭声。</p>
-<p><strong>原地复活</strong>　复活后整局不计入本机及全球榜。每次花费 300 星币，保留里程和得分，获得 2 秒保护。经典模式恢复 1 颗心，雪崩模式恢复 30 米领先距离。本局星币也可用来复活。</p>
+<p><strong>原地复活</strong>　复活后整局不计入本机纪录。每次花费 300 星币，保留里程和得分，获得 2 秒保护。经典模式恢复 1 颗心，雪崩模式恢复 30 米领先距离。本局星币也可用来复活。</p>
 <p><strong>完美闪避</strong>　最后一刻跳、蹲或换道，连击 10 次解锁成就，每连击 50 次直接充满笑气。翻转提高得分倍率，撞击中断连击并重置倍率。</p>
 <p><strong>雪道预警</strong>　移动障碍锁定后，红色区域标记危险落点。听到双响喇叭，立刻换道躲开从背后冲来的失控车。躲开肥嘟嘟、雪地车、雪人、雪球和驯鹿。倒树与裂谷可以跳过，低空缆车可以蹲过。蓝冰湖换道会打滑。</p>
 <details><summary>九位伙伴与合体配方</summary><div id="roster"></div>
@@ -109,11 +100,8 @@
 <div id="secondLife" hidden>
 <button id="revive"><svg><use href="#coin"/></svg>300 星币复活</button>
 <small id="funds"></small>
-</div><button id="lockScore" hidden>结束本局并记分（放弃复活）</button><button id="watch">回放</button><button class="primary" id="again"></button>
-<details id="submission" hidden><summary>提交全球榜</summary>
-<p>复制成绩码，在 GitHub 榜单下粘贴并发表评论。账号名和成绩将公开。每条评论仅放一个成绩码。复活局不计榜。</p>
-<input id="proof" readonly aria-label="成绩码"><button id="copyRun">复制成绩码</button>
-<a href="https://github.com/shawnkentt/naiwa-snow-rush/issues/1#new_comment_field" target="_blank" rel="noopener">前往 GitHub 发表 ↗</a></details>
+</div><button id="watch">回放</button><button class="primary" id="again"></button>
+
 <button id="back">返回首页</button>
 </section>
 </div>

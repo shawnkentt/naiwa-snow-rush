@@ -280,85 +280,17 @@ function emotion(run){
  else{path('M-12 16l6-6 6 5 6-5 6 6',null,'#472138',4);path('M26-14q17 20 4 21Q18 7 26-14','#39caff','white',2)}
  ctx.restore()
 }
-// Public scores are opt-in. Read comments, never send a token or post on behalf of players.
-const leaderboardURL='https://api.github.com/repos/shawnkentt/naiwa-snow-rush/issues/1/comments';
-$('lockScore').onclick=()=>{
- if(mode!=='end'||g.revived||g.finalized)return;
- recordScore();$('submission').open=true;
-};
 function recordScore(){
  if(mode!=='end'||g.revived||g.finalized)return;
  g.finalized=true;
  best=Math.max(best,Math.floor(g.d));save(recordKey(),best);
  label('best',best);label('top',best);
- $('revive').disabled=true;show('lockScore',false);show('submission',true);
+ $('revive').disabled=true;
  if(wallet>=REVIVE_COST)show('secondLife',false);
  const distance=Math.floor(g.d),key='scores.'+g.raceKey;
  const [m,p]=get(key,'0,0').split(',').map(Number);
  save(key,[Math.max(m,distance),Math.max(p,g.points)].join(','));
- $('proof').value='NW1.'+g.raceKey+'.'+distance+'.'+g.points;
- label('copyRun','复制成绩码')
-}
-$('copyRun').onclick=async()=>{
- if(mode!=='end'||!g.finalized||g.revived)return;
- const input=$('proof');
- try{await navigator.clipboard.writeText(input.value);label('copyRun','已复制 · 去发表')}
- catch{input.focus();input.select();input.setSelectionRange(0,input.value.length);label('copyRun','请长按复制')}
-};
-function aggregate(rows,key){
- const board=new Map();
- for(const row of rows){
-   const match=/^NW1\.((?:free|slope|lake|forest|town|aurora|storm|\d{8})\.(?:easy|normal|hard)\.(?:classic|snow))\.(\d{1,8})\.(\d{1,11})$/.exec((row.body||'').trim());
-   if(!match||match[1]!==key||!row.user?.login)continue;
-   const name=row.user.login,entry=board.get(name)||{name,d:0,p:0};
-   entry.d=Math.max(entry.d,+match[2]);entry.p=Math.max(entry.p,+match[3]);board.set(name,entry)
  }
- return [...board.values()]
-}
-let rankSort='d',boardEpoch=0,rankRows=[];
-function currentBoard(){return [$('rankTrack').value,difficulty,chaseMode?'snow':'classic'].join('.')}
-function displayBoard(){
- const key=currentBoard();
- const [d,p]=get('scores.'+key,'0,0').split(',');
- label('boardInfo',levels[difficulty].title+' · '+(chaseMode?'雪崩':'经典')+' · '+$('rankTrack').selectedOptions[0].textContent);
- label('localMark','本机最佳　'+d+' m　'+p+' 分');
- $('byDistance').setAttribute('aria-pressed',String(rankSort==='d'));$('byScore').setAttribute('aria-pressed',String(rankSort==='p'));
- const list=$('standings');list.textContent='';
- const entries=aggregate(rankRows,key).sort((a,b)=>b[rankSort]-a[rankSort]||b.p-a.p||b.d-a.d);
- for(const [i,entry] of entries.slice(0,50).entries()){
-   const li=document.createElement('li');
-   for(const value of [i+1,entry.name,entry.d+' m',entry.p+' 分']){
-     const cell=document.createElement('span');cell.textContent=value;li.appendChild(cell)
-   }
-   list.appendChild(li)
- }
- return entries.length
-}
-async function loadBoard(){
- const id=++boardEpoch;rankRows=[];displayBoard();label('rankStatus','正在读取公开成绩…');
- try{
-   for(let page=1;;page++){
-     const response=await fetch(leaderboardURL+'?per_page=100&page='+page,{cache:'no-store',signal:AbortSignal.timeout(10000)});
-     if(!response.ok)throw Error();
-     const arr=await response.json();if(id!==boardEpoch)return;
-     rankRows.push(...arr);if(arr.length<100)break
-   }
-   label('rankStatus',displayBoard()?'每人分别取最高分和最远距离 · 前 50 名':'这个分组还没有公开成绩')
- }catch{if(id===boardEpoch){rankRows=[];label('rankStatus','公开榜暂时无法连接，稍后请刷新。')}}
-}
-$('ranks').onclick=()=>{
- mode='rank';$('rankTrack').value=courseId();show('modal',true);
- for(const key of ['result','how','store','prefs'])show(key,false);
- show('ranking',true);loadBoard()
-};
-$('boardClose').onclick=home;
-$('refreshBoard').onclick=loadBoard;
-$('rankTrack').onchange=()=>{
- const count=displayBoard();
- if(rankRows.length)label('rankStatus',count?'每人分别取最高分和最远距离 · 前 50 名':'这个分组还没有公开成绩')
-}
-$('byDistance').onclick=()=>{rankSort='d';displayBoard()};
-$('byScore').onclick=()=>{rankSort='p';displayBoard()};
 $('course').value=courseId();
 $('course').onchange=()=>{
  courseIndex=tracks.indexOf($('course').value)-1;

@@ -57,7 +57,14 @@ function unlock(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  ac=new AC;output=ac.createGain();output.connect(ac.destination);output.gain.value=muted?0:.8;
  initWind();
- for(let name in audioData)decoded[name]=audioData[name].then(b=>ac.decodeAudioData(b)).then(b=>clips[name]=b).catch(()=>{});
+ for(let name in audioData)decoded[name]=audioData[name].then(b=>ac.decodeAudioData(b)).then(b=>{
+   // The entrance recording peaks at -19 dBFS. Apply +14 dB to both preview and gameplay.
+   if(name==='theme')for(let c=0;c<b.numberOfChannels;c++){
+     const samples=b.getChannelData(c);
+     for(let i=0;i<samples.length;i++)samples[i]*=5
+   }
+   return clips[name]=b
+ }).catch(()=>{});
  }
  if(ac.state!=='running')ac.resume().catch(()=>{})
 }
@@ -202,7 +209,7 @@ function panel(ended){stopTheme();touch=null;holding=false;
 
  breeze();
  $('outcome').textContent=ended?(pb?'新纪录！':g.chasing?'被雪崩追上了':'奶蛙摔倒了'):'休息一下';
- label('summary',(g.revived?'已复活 · 不计榜　':'')+g.tuning.title+'难度 · 坐骑最高叠到 '+g.peak+' 层');
+ label('summary',(g.revived?'已复活 · 不计纪录　':'')+g.tuning.title+'难度 · 坐骑最高叠到 '+g.peak+' 层');
  label('tricks',(g.chasing?'雪崩追逐':'经典模式')+'  ·  翻转 '+g.turns+' 圈  ·  双翻 '+g.doubles+' 次');
  $('stat').textContent=m+' m';$('sum').textContent=g.coins;$('top').textContent=best;
  $('again').textContent=ended?'再来一局':'继续游戏';
@@ -213,7 +220,7 @@ function panel(ended){stopTheme();touch=null;holding=false;
  if(ended&&pb){chime();queued=setTimeout(()=>{if(mode==='end')laugh('air',true)},1900)}
 }
 function resume(){unlock();mode='play';syncTheme();hud();show('modal',false);last=performance.now()}
-function home(){if(mode==='end')recordScore();show('ranking',false);if(mode==='pause')settle();mode='home';selectMode(chaseMode);breeze();stopVoice();scene(true);ctx.clearRect(0,0,W,H)}
+function home(){if(mode==='end')recordScore();if(mode==='pause')settle();mode='home';selectMode(chaseMode);breeze();stopVoice();scene(true);ctx.clearRect(0,0,W,H)}
 $('back').onclick=home;$('again').onclick=()=>mode==='pause'?resume():start();
 $('stop').onclick=()=>{if(mode==='play')panel(false)};
 $('info').onclick=()=>{mode='how';show('prefs',false);show('modal',true);show('result',false);show('how',true)};
@@ -524,7 +531,6 @@ addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
  let k=e.code,act={ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'}[k];
  if(k==='Tab')return;
- if(mode==='rank'){if(k==='Escape')home();return}
  if(k==='KeyF'&&mode==='play'){if(!e.repeat)blast();return}
  if(e.target.closest('button')&&(k==='Enter'||k==='Space'&&mode!=='play')&&e.target.matches(':focus-visible'))return;
  if(!act&&!['Escape','KeyP','Enter'].includes(k))return;

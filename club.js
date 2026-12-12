@@ -66,14 +66,12 @@ function capture(force){
  while(historyFrames.length>1&&g.t-historyFrames[0].t>5)historyFrames.shift()
 }
 function report(ended){
- show('recap',ended);show('watch',ended);show('secondLife',ended);show('submission',false);show('lockScore',false);
+ show('recap',ended);show('watch',ended);show('secondLife',ended);
  if(!ended)return;
  settle();
- $('submission').open=false;$('proof').value='';
- show('lockScore',!g.revived&&wallet>=REVIVE_COST);
  if(!g.revived&&wallet<REVIVE_COST)recordScore();
  $('revive').disabled=wallet<REVIVE_COST;
- label('funds','余额 '+wallet+' 星币 · '+(wallet<REVIVE_COST?'还差 '+(REVIVE_COST-wallet)+' 枚':g.chasing?'恢复 30 米领先':'恢复 1 颗心')+(g.revived?' · 已复活，本局不计榜':' · 复活后整局不计榜'));
+ label('funds','余额 '+wallet+' 星币 · '+(wallet<REVIVE_COST?'还差 '+(REVIVE_COST-wallet)+' 枚':g.chasing?'恢复 30 米领先':'恢复 1 颗心')+(g.revived?' · 已复活，本局不计纪录':' · 复活后整局不计纪录'));
  const joke=g.reason.includes('肥嘟嘟')?'“我的胆子还是太大了。”':g.reason.includes('雪崩')?'“说好的粉雪，怎么是整座山？”':g.reason.includes('木栏')?'“腿短也算事故原因吗？”':'“刚才那段，能剪掉吗？”';
  label('recap',(g.reason||'失去平衡')+'  ·  '+Math.round(g.speed*3.6)+' km/h\n'+g.points+' 分  ·  最长完美连击 '+g.maxCombo+'  ·  甩掉肥嘟嘟 '+g.dodges+' 次\n离队伙伴  '+(g.lost.join('、')||'无')+(g.medals.length?'\n新成就  '+g.medals.join('、'):'')+'\n'+joke);
  label('watch','▶  慢镜重播 · 最后 '+Math.round(historyFrames.at(-1).t-historyFrames[0].t)+' 秒')
