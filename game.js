@@ -120,10 +120,14 @@ function init(){
 }
 function add(k,z,x,h=.295){g.items.push({k,z,x,h})}
 function trail(z,lane,count,spacing=3.3){for(let j=0;j<count;j++)add('coin',z+j*spacing,lane)}
-// Keep the opening pace. Gradually raise the old top speed through 4 km.
+// Keep the existing pace through 4 km, then keep gaining speed at the same rate.
 function lateProgress(d){return clamp((d-1000)/3000)}
 function courseSpeed(d){
- return g.tuning.speed*Math.min(26,12+d*.017)*(1+g.tuning.lateGain*lateProgress(d))
+ const speedProgress=Math.max(0,(d-1000)/3000);
+ return g.tuning.speed*Math.min(26,12+d*.017)*(1+g.tuning.lateGain*speedProgress)
+}
+function runSpeed(){
+ return courseSpeed(g.d)*(g.stage===1&&riding('fish')?1.14:g.fuseTime&&g.fly?1.29:1)
 }
 // All pickups share one distance budget. Reserve jumps and landings for tricks.
 function placeReward(z,gap,type,lane){
@@ -464,7 +468,7 @@ function resolveItems(prev){
 }
 function update(dt){
  const prev={pos:g.pos,d:g.d,alt:g.alt};
- g.t+=dt;g.speed=courseSpeed(g.d)*(g.stage===1&&riding('fish')?1.14:g.fuseTime&&g.fly?1.29:1);g.d+=g.speed*dt;
+ g.t+=dt;g.speed=runSpeed();g.d+=g.speed*dt;
  if(g.chasing){pursuit(dt);if(mode!=='play')return}
  for(let p of g.dropped)p.age+=dt;
  g.dropped=g.dropped.filter(p=>p.age<.62);
@@ -580,7 +584,8 @@ let last=performance.now(),lastHome=0;
 function loop(now){
  let dt=clamp((now-last)/1000,0,.085);last=now;
  if(mode==='play'){
- while(dt>0&&mode==='play'){let inc=Math.min(1/90,dt);update(inc);dt-=inc}
+ // Keep each physics step at most one metre even when the run gets very fast.
+ while(dt>0&&mode==='play'){let inc=Math.min(1/90,1/runSpeed(),dt);update(inc);dt-=inc}
  render(g);hud();breeze()
  }else if(mode==='replay')playFrame(dt);
  else if(mode==='home'&&now-lastHome>32){ctx.clearRect(0,0,W,H);snow(now/1000);lastHome=now}
