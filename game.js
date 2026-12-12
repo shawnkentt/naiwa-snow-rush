@@ -481,7 +481,7 @@ function update(dt){
  }
  for(let p of g.fx){p.life-=dt;p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*P*3}
  g.fx=g.fx.filter(p=>p.life>0);
- g.items=g.items.filter(o=>o.z>g.d-(o.k==='rear'?70:10)&&!o.gone);if(g.next<g.d+112)populate();
+ g.items=g.items.filter(o=>o.z>g.d-(o.k==='rear'?70:o.k==='ball'?ballRunout:10)&&!o.gone);if(g.next<g.d+112)populate();
  updatePulls(dt);resolveItems(prev);if(mode==='play')capture(false)
 }
 function label(id,v){if($(id).textContent!==String(v))$(id).textContent=v}
@@ -506,11 +506,11 @@ function hud(){
  const charged=g.joy>=g.charge;
  show('blast',charged&&mode==='play');
  label('power',charged?'点击释放 · F':'笑气 '+g.joy+' / '+g.charge);
- const section=g.d%3000,fighting=g.d>=3000&&section<326;
- const waves=clamp(Math.floor((section-60)/47)+1,0,6);
+ const section=g.d%3000,fighting=!!g.bossActive;
+ const left=fighting?bossLeft(g):0;
  const remaining=Math.ceil(3000-section);
- label('bossText',fighting?'超人强 · 已完成 '+waves+'/6 轮':'超人强 · '+remaining+' m');
- $('bossFill').style.width=(100*(fighting?waves/6:section/3000)).toFixed(2)+'%';
+ label('bossText',fighting?'超人强 · 剩 '+Math.ceil(left)+' 秒':'超人强 · '+remaining+' m');
+ $('bossFill').style.width=(100*(fighting?bossFraction(g):section/3000)).toFixed(2)+'%';
  $('bossMeter').classList.toggle('close',fighting||remaining<=100);
  label('eventName',statusText());
  let tip=g.t<g.until?g.message:'';

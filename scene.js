@@ -260,12 +260,19 @@ function airTrail(g,x,y){
  }
  ctx.restore()
 }
+const ballRunout=24;
 function obstacle(o,z,t,visibility=1){
  if(o.k==='mini'){if(z> -1.5)missile(o,z,t);return}
 
- let [x,y,l]=project(z,o.x),k=o.k;ctx.save();ctx.globalAlpha=clamp((94-z)/22);
+ let k=o.k,[x,y,l]=project(k==="ball"?Math.max(z,0):z,o.x);ctx.save();ctx.globalAlpha=clamp((94-z)/22);
  // Behind the board, project toward the bottom of the view, not a fixed cutoff.
- y+=H*.016*Math.min(0,z)**2;
+ if(k==='ball'&&z<0){
+   // Continue below the board without crossing the perspective singularity.
+   const u=clamp(-z/ballRunout);
+   x+=o.x*L*.12*u;
+   y+=u*(H-feet+L*1.42+24);
+   l*=1+.42*u
+ }else y+=H*.016*Math.min(0,z)**2;
  if(k!=='ramp'&&y-l*1.2>H+20){ctx.restore();return}
  if(o.struck!==undefined)ctx.globalAlpha*=.76+.24*Math.cos((t-o.struck)*32);
  if(!hazards[k]||['jump','duck','man'].includes(k))ctx.globalAlpha*=visibility;

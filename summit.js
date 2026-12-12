@@ -101,7 +101,8 @@ function drawHazard(o,z,t,x,y,l,visibility=1){
    ctx.translate(-89,-30);ctx.rotate(fall*Math.PI*.5);ctx.drawImage(tree,-51,-187,102,195);
    ctx.rotate(-fall*Math.PI*.5);ctx.translate(90,-67);alertMark(155)
  }else if(k==='ball'){
-   ctx.translate(0,-86);ctx.rotate(t*4+o.z);ctx.drawImage(boulder,-92,-92,184,184);ctx.rotate(-t*4-o.z);alertMark(213)
+   const angle=t*4+o.z-.24*Math.min(0,z);
+   ctx.translate(0,-86);ctx.rotate(angle);ctx.drawImage(boulder,-92,-92,184,184);ctx.rotate(-angle);if(z>=0)alertMark(213)
  }
 }
 function ice(d){

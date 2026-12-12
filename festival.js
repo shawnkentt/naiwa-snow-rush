@@ -50,12 +50,12 @@ function eventRow(z){
    pursuitRows(base,z);
    g.next=base+1540;return true
  }
- if(r>=2900||n&&r<343){
+ if(r>=2900||n&&r<386){
    const gate=(n+(r>=2900?1:0))*3000;
    for(const offset of [-76,-33,13])if(offset===13||gate+offset>=z){
      add('jump',gate+offset,-1);add('duck',gate+offset,0);add('ball',gate+offset,1)
    }
-   g.pendingSection=[gate+13,gate+343];g.next=gate+343;return true
+   g.pendingSection=[gate+13,gate+386];g.next=gate+386;return true
  }
  return false
 }
@@ -104,7 +104,7 @@ function forkRows(base,risk){
  g.items.sort((a,b)=>a.z-b.z)
 }
 function bossRows(base){
- for(let i=0;i<6;i++){
+ for(let i=0;i<7;i++){
    const z=base+60+47*i,lane=(i+Math.floor(base/3000))%3-1;
    for(let x=-1;x<=1;x++)if(x!==lane)add('mini',z,x);
    add(i%2?'duck':'jump',z,lane);
@@ -112,22 +112,44 @@ function bossRows(base){
  }
  g.items.sort((a,b)=>a.z-b.z)
 }
+function bossLeft(run){
+ return Math.max(0,(clips.theme?.duration||18.82)-(run.t-run.themeStart))
+}
+function bossFraction(run){
+ return clamp(bossLeft(run)/(bossLeft(run)+run.t-run.bossStart))
+}
+// Reuse existing blockers after the opening volleys, preserving the fork and its escape lanes.
+function extendVolley(){
+ if(g.d+60<g.nextShot||bossLeft(g)*g.speed<60)return;
+ const target=g.items.find(o=>{
+   if(o.z<g.nextShot||o.z-g.d>60||o.z-g.d<30||o.gone||o.done||o.to!==undefined)return false;
+   if(['man','ball'].includes(o.k))return true;
+   if(!['jump','duck','pine','cable'].includes(o.k))return false;
+   return !g.items.some(b=>b!==o&&Math.abs(b.z-o.z)<10&&OBSTACLES.has(b.k)&&!['jump','duck','pine','cable'].includes(b.k))
+ });
+ if(!target)return;
+ target.k='mini';g.nextShot=target.z+34;
+ tone(690,105,.32,.13,'triangle');tone(970,360,.21,.07,'sine',.06)
+}
 function events(prev){
  const n=Math.floor(g.d/3000),r=g.d%3000,base=n*3000;
  const cross=m=>prev.d<base+m&&g.d>=base+m;
- if(cross(2900)){stopVoice();g.themeStart=g.t;syncTheme()}
+ if(cross(2900)){stopVoice();g.themeDone=false;g.themeStart=g.t;syncTheme()}
  if(cross(0)&&n){
-   bossRows(base);g.pendingSection=null;g.lastGate=base+295;announce('超人强 · 躲过六轮！',1.15)
+   g.bossActive=true;g.bossStart=g.t;g.nextShot=base+380;
+   bossRows(base);g.pendingSection=null;g.lastGate=base+342;announce('超人强 · 坚持到音乐结束！',1.15)
  }
- if(n)for(let i=0;i<6;i++)if(cross(47*i)){
+ if(n)for(let i=0;i<7;i++)if(cross(47*i)){
    tone(690,105,.32,.13,'triangle');tone(970,360,.21,.07,'sine',.06)
  }
- if(n&&cross(326)){score(1500);chime();announce('击退超人强 +1500 分',1.45)}
+ if(g.bossActive&&(g.themeDone||(!themeSource&&bossLeft(g)<=0))){
+   g.bossActive=false;score(1500);chime();announce('击退超人强 +1500 分',1.45)}
  if(cross(540)){
    const risk=g.pos>.5;
    g.route=risk?'险峰':'缓坡';forkRows(base+540,risk);g.pendingSection=null;g.lastGate=base+793;
    announce(risk?'险峰 · 连续换道':'缓坡 · 跳蹲交替',1)
  }
+ if(g.bossActive)extendVolley();
  if(cross(799)&&g.route==='险峰'){credit(12);announce('险峰通关 +12 星币',1);chime()}
  if(cross(810))g.route='';
  if(r>=1260&&r<1500){
@@ -165,7 +187,7 @@ function climate(run){
 function statusText(){
  const r=g.d%3000;
  if(g.d>=2900&&r>=2900)return '前方 · 超人强';
- if(g.d>=3000&&r<326)return '超人强  ·  第 '+Math.min(6,1+Math.floor(Math.max(0,r-13)/47))+' / 6 轮';
+ if(g.bossActive&&r<450)return '超人强 · 躲开红色落点';
  if(r>=450&&r<540)return '左 / 中  缓坡     右  险峰 +12';
  if(r>=540&&r<777)return g.route;
  if(r>=1200&&r<1500)return '雪球追击 · 看前方，避红道';
@@ -230,12 +252,14 @@ function arena(run){
      ctx.fillText(danger?'+12':'缓坡',0,-s*.55);ctx.restore()
    }
  }
- if(d>=3000&&r<326){
+ if(run.bossActive){
    const [x,y,h]=bossOrigin(t,r);
    ctx.save();ctx.translate(x,y);ctx.rotate(.09*Math.sin(t*5));
    drawTex(strongSprite,0,0,h*.70,h);
    ctx.restore();
-   for(let i=0;i<6;i++)box(W*.5+(i-3)*h*.18,horizon-H*.158,h*.16,h*.04,r<60+47*i?'#ff3754':'#58263f',3)
+   box(W*.5-h*.54,horizon-H*.158,h*1.08,h*.04,'#58263f',3);
+   const width=h*1.08*bossFraction(run);
+   if(width>1)box(W*.5-h*.54,horizon-H*.158,width,h*.04,'#ff3754',3)
  }
  if(run.ballLane!==null)cStrip(7,-4,run.ballLane-.46,run.ballLane+.46,'rgba(247,30,57,'+(.4+.16*Math.sin(t*16))+')')
 }
@@ -414,5 +438,6 @@ function syncTheme(){
  if(offset>=clips.theme.duration)return;
  const src=themeSource=ac.createBufferSource(),amp=ac.createGain();
  src.buffer=clips.theme;amp.gain.value=.78;src.connect(amp).connect(output);
- src.onended=()=>{if(themeSource===src)themeSource=null};src.start(0,offset)
+ const owner=g;
+ src.onended=()=>{if(themeSource===src){themeSource=null;owner.themeDone=true}};src.start(0,offset)
 }
