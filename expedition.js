@@ -90,10 +90,6 @@ function moveObjects(){
    }
  }
 }
-function rate(d){
- let basic=1.3+Math.min(d,500)*.0018+clamp(d-500,0,500)*.002+clamp(d-1000,0,2000)*.0013+Math.max(0,d-3000)*.0011;
- return basic*g.tuning.chase/1.13
-}
 function pressure(){
  if(g.gap<5)g.peril=true;
  if(g.peril&&g.gap>=10){

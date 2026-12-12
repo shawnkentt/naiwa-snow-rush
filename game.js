@@ -3,9 +3,9 @@ const get=(k,d)=>{try{return localStorage.getItem('nw.'+k)??d}catch{return d}},s
 let mode='home',g,best=Number(get('best',0)),muted=get('muted','0')==='1',ac,output,voice,lastVoice=-5;
 let chaseMode=get("mode","avalanche")==="avalanche";
 const levels={
- easy:{title:'轻松',speed:.90,interval:1.37,first:100,spacing:175,chase:.84,desc:'起步稍慢，留出换道时间。坐骑和道具至少间隔 175 米。'},
- normal:{title:'标准',speed:1.10,interval:1.14,first:135,spacing:235,chase:1.13,desc:'后半程连续换道、跳跃和下蹲。坐骑和道具至少间隔 235 米。'},
- hard:{title:'极限',speed:1.46,interval:.82,first:200,spacing:360,chase:1.98,
+ easy:{title:'轻松',speed:.90,interval:1.37,first:100,spacing:175,lateGain:.14,desc:'起步稍慢，留出换道时间。坐骑和道具至少间隔 175 米。'},
+ normal:{title:'标准',speed:1.10,interval:1.14,first:135,spacing:235,lateGain:.22,desc:'后半程连续换道、跳跃和下蹲。坐骑和道具至少间隔 235 米。'},
+ hard:{title:'极限',speed:1.46,interval:.82,first:200,spacing:360,lateGain:.30,
    lead:32,charge:180,firstRival:450,rampEvery:10,buildUp:400,slalom:true,
    desc:'雪崩紧追，后程连续变道。180 枚星币冲刺，坐骑和道具至少间隔 360 米。'}
 };
@@ -96,7 +96,11 @@ function init(){
 }
 function add(k,z,x,h=.295){g.items.push({k,z,x,h})}
 function trail(z,lane,count,spacing=3.3){for(let j=0;j<count;j++)add('coin',z+j*spacing,lane)}
-function courseSpeed(d){return g.tuning.speed*Math.min(26,12+d*.017)}
+// Keep the opening pace. Gradually raise the old top speed through 4 km.
+function lateProgress(d){return clamp((d-1000)/3000)}
+function courseSpeed(d){
+ return g.tuning.speed*Math.min(26,12+d*.017)*(1+g.tuning.lateGain*lateProgress(d))
+}
 // All pickups share one distance budget. Reserve jumps and landings for tricks.
 function placeReward(z,gap,type,lane){
  const at=z+gap*.5;
@@ -113,7 +117,8 @@ function populate(){
  const progress=clamp((z-80)/(g.tuning.buildUp??620));
  const initial=2.25-(g.tuning.speed-.9)*1.25;
  const seconds=initial+(g.tuning.interval-initial)*progress;
- let gap=Math.max(22,v*seconds);
+ // Normal rows approach sooner, but preserve the timed gaps for special sequences below.
+ let gap=Math.max(22,v*seconds*(1-(g.tuning.slalom?.06:.10)*lateProgress(z)));
  let type=i<4?['jump','duck','man','ramp'][i]:i%(g.tuning.rampEvery??8)===3?'ramp':
    ['jump','duck','man','mix','man','mix','duck','jump'][Math.floor(Math.random()*8)];
  // In extreme mode, link three rows with a marked route from one edge to the other.
@@ -259,7 +264,7 @@ function land(){
  tone(136,55,.20,.12,'triangle');if(g.buffer>0)jump()
 }
 function collect(){
- escapeBy(.48+Math.max(0,rate(g.d)-2.2)*.088);
+ escapeBy(.48);
  burst(5,'gold',.5);
  let f=790*Math.pow(2,[0,2,4,7,9,12][g.coins%6]/12);tone(f,f,.15,.105);tone(f*1.5,f*1.5,.14,.052,'sine',.045);
  credit(riding('mouse')?2:1)
@@ -305,13 +310,13 @@ function hit(k='man'){
 function finish(){
  g.shownGap=g.gap;capture(true);hud();render(g);panel(true)
 }
-function closingSpeed(){
- const extra=(g.boost?rate(g.d)+1.5:0)+(g.fly?2:0)+(g.stage===1&&riding('fish')?1.4:0);
- return rate(g.d)-extra
+// The avalanche matches normal skiing. Only a collision can shrink the lead.
+function escapeSpeed(){
+ return (g.boost?1.5:0)+(g.fly?2:0)+(g.stage===1&&riding('fish')?1.4:0)
 }
 function pursuit(dt){
  if(g.t<g.reviveUntil)return;
- g.gap=clamp(g.gap-closingSpeed()*dt,0,50);
+ escapeBy(escapeSpeed()*dt);
  pressure();
  g.shownGap+=(g.gap-g.shownGap)*Math.min(1,dt*6);
  if(g.gap<=0){g.reason='雪崩吞没'+(g.t-g.lastHitT<2?' · 刚撞上'+g.lastHit:'');finish();return}
@@ -395,7 +400,7 @@ function resolveItems(prev){
      }
      continue
    }
-   if(z<-.6)continue;
+   if(o.z-prev.d<-.6)continue;
    if(o.k==='coin'&&(g.magnet||(riding('cat')&&Math.abs(o.x-g.pos)<1.14&&z<5))){pull(o,z);continue}
    if(Math.round(g.pos)!==o.x)continue;
    if(pets[o.k]){
@@ -439,8 +444,7 @@ function hud(){
  label('pack',g.rides.map(k=>pets[k]+(k==='egg'?'·'+g.eggHp:'')).join(' '));
  label('region',zones[g.stage]+' · '+g.points+' 分 ×'+g.mult);
  if(g.chasing){
-   const pace=closingSpeed();
-   label('gap','领先 '+Math.ceil(g.gap)+' m · '+(pace<0&&g.gap>=50?'安全距离已满':(pace<0?'拉开 ':'追近 ')+Math.abs(pace).toFixed(1)+' m/s'));
+   label('gap','领先 '+Math.ceil(g.gap)+' m · 时速 '+Math.round(g.speed*3.6)+' km/h');
    $('chase').classList.toggle('danger',g.gap<15);
    $('safety').firstElementChild.style.width=g.gap*2+'%'
  }
