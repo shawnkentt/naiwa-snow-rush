@@ -1,0 +1,125 @@
+'use strict';
+const zones=['晴雪山麓','蓝冰湖','雪松峡谷','晚霞小镇','极光山口','白风暴'];
+const pets={dog:'奶狗',egg:'奶蛋',cat:'奶猫',bunny:'奶兔',hen:'奶鸡',mouse:'奶鼠',bean:'奶豆',fish:'奶鱼',puff:'奶屁'};
+const skills=['每 12 秒冲刺','能挡两次撞击','吸附邻道星币','空中再跳一次','按住上滑或跳跃键滑翔','星币翻倍','缩小身体和碰撞范围','冰面提速，换道更稳','上场时喷气冲刺'];
+const hazards={jump:'木栏',duck:'横杆',man:'雪人',dudu:'肥嘟嘟',deer:'驯鹿',car:'雪地车',ball:'滚雪球',cable:'低空缆车',pine:'倒松',hole:'碎冰',pit:'断崖'};
+const vault=new Set(['jump','pine','hole','pit']),moving=new Set(['deer','car','cable','dudu']);
+const riding=k=>g.rides.includes(k);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(list){let out=[];while(list.length)out.push(...list.splice(Math.floor(Math.random()*list.length),1));return out}
+function expedition(){
+ return {seed:Math.random()*500,stage:0,petBag:[],dogAt:0,eggHp:0,usedHop:false,hopBase:0,iceVel:0,
+  fusion:'',fuseTime:0,zoom:0,combo:0,maxCombo:0,perfects:0,points:0,mult:1,fever:0,
+  peril:false,scream:0,beat:0,closeCalls:0,lost:[],lastHit:'',lastHitT:-10,reason:'',duduVoice:-30,dodges:0,
+  medals:[],settled:false,lastFrame:-1,duckAt:-2,jumpAt:-2,moveAt:-2,fromLane:0}
+}
+function zoneAt(d){
+ const n=Math.floor(d/500);
+ return n<6?n:Math.floor(Math.abs(Math.sin(n*43.771+g.seed)*4731)%6)
+}
+function newPet(){
+ if(!g.petBag.length)g.petBag=shuffle([shuffle(['dog','hen','egg']),shuffle(['cat','mouse','bean']),shuffle(['puff','bunny','fish'])]).flat();
+ let j=g.petBag.findIndex(k=>!riding(k));return g.petBag.splice(Math.max(0,j),1)[0]
+}
+function hazardType(z,i,type,weave){
+ if(z<340||type==='ramp')return type;
+ if(z>=g.duduAt){
+   const spacing=g.tuning.slalom?(z>1600?110:175):(z>2000?145:235);
+   g.duduAt=z+spacing+Math.random()*95;return 'dudu'
+ }
+ if(weave)return pick(['deer','car','ball']);
+ const pool=[['deer','ball'],['hole','hole','pit','deer'],['pine','pine','ball','deer'],['car','car','cable','pit'],['cable','pit','deer','ball'],['ball','pit','hole','pine']][zoneAt(z)];
+ return i%3===1||Math.random()<Math.min(.54,z/4400)?pick(z>1700?[...pool,'cable','ball','pine','car','deer','pit','hole']:pool):type
+}
+function specialRow(k,z,v,route){
+ let safe=route??pick([-1,0,1]),blocked=[-1,0,1].filter(n=>n!==safe);
+ const put=(type,lane,extra={})=>g.items.push({k:type,z,x:lane,...extra});
+ if(moving.has(k)){
+   let to=pick(blocked),from=to===0?pick([-1,1]):0;
+   const other=blocked.find(n=>n!==to);
+   if(g.tuning.slalom&&safe!==0)from=safe;
+   put(k,to,{from,to,x:from});
+   if(route!==undefined)put(pick(['man','ball']),other);
+   else if(z>(g.tuning.slalom?500:1000))put(pick(['man','jump','duck','ball']),other);
+ }else{
+   if(k==='pit')safe=pick([-1,1]);
+   for(let l of [-1,0,1])if(l!==safe)put(k,l);
+   if(k==='pit'&&z>1200){
+     const next=-safe;
+     for(let l of [-1,0,1])if(l!==next)put('pit',l,{z:z+v*.84});
+     trail(z-9,safe,3);trail(z+v*.63,next,3);return next
+   }
+ }
+ trail(z-9,safe,4);return safe
+}
+// Mark the destination first. The crossing is finished before the board enters the collision slab.
+function moveObjects(){
+ for(const o of g.items){
+   if(o.to===undefined)continue;
+   const left=(o.z-g.d)/courseSpeed(o.z);
+   const f=clamp((1.48-left)/1.12);
+   o.x=o.from+(o.to-o.from)*f*f*(3-2*f);
+   if(o.k==='dudu'&&!o.called&&left<2.25){
+     o.called=true;
+     if(g.t-g.duduVoice>13){say('dudu');g.duduVoice=g.t}
+   }
+ }
+}
+function rate(d){
+ let basic=1.3+Math.min(d,500)*.0018+clamp(d-500,0,500)*.002+clamp(d-1000,0,2000)*.0013+Math.max(0,d-3000)*.0011;
+ return basic*g.tuning.chase/1.13
+}
+function pressure(){
+ if(g.gap<5)g.peril=true;
+ if(g.peril&&g.gap>=10){
+   g.peril=false;g.closeCalls++;g.points+=500;earn('escape');announce('绝境反击  +500',1.1);chime()
+ }
+ if(g.gap<1&&g.t>=g.scream){g.scream=g.t+6;laugh('air',true);tone(530,1600,.38,.13,'triangle')}
+ if(g.gap>=30||g.t<g.beat)return;
+ const critical=g.gap<5;
+ g.beat=g.t+(critical?.30:g.gap<15?.58:.9);
+ tone(critical?110:78,36,.28,critical?.22:.14,'sine');
+ if(g.gap<15)tone(96,43,.16,.10,'sine',.14);
+ if(critical)tone([220,330,440,330][Math.floor(g.t*3)%4],132,.23,.055,'triangle')
+}
+function fuse(){
+ if(g.fuseTime)return;
+ const trio=(...keys)=>keys.every(riding);
+ let name=trio('puff','bunny')?'洲际弹道奶蛙':trio('dog','hen','egg')?'奶家战机':trio('cat','mouse','bean')?'超级吸金':g.rides.length===3?'奶家全速出击':'';
+ if(!name)return;
+ g.fusion=name;g.fuseTime=5;g.zoom=.75;g.points+=600;
+ if(name==='超级吸金')g.magnet=8;
+ else if(name==='奶家战机'||name==='洲际弹道奶蛙')activate('fly');
+ else g.boost=RUSH;
+ earn('form');chime();burst(35,'gold',.6);announce(name+'！',1.5)
+}
+let holding=false;
+function tickExtras(dt){
+ let stage=zoneAt(g.d);
+ if(g.stage!==stage){g.stage=stage;announce(zones[stage],1.15)}
+ if(g.d>=3000)earn('tour');
+ for(const k of ['fever','fuseTime','zoom'])g[k]=Math.max(0,g[k]-dt);
+ if(riding('dog')&&g.t>=g.dogAt&&!g.boost&&!g.fly){
+   g.dogAt=g.t+12;g.boost=1.15;burst(16,'gold');announce('奶狗冲刺',.68)
+ }
+ if(stage===1&&!riding('fish')&&!g.fly&&!g.air){
+   g.iceVel+=((g.dir-g.pos)*235-24*g.iceVel)*dt;
+   g.pos=clamp(g.pos+clamp(g.iceVel,-6.3,6.3)*dt,-1,1)
+ }else{
+   g.iceVel=0;g.pos+=clamp(g.dir-g.pos,-dt*6.65,dt*6.65)
+ }
+ moveObjects()
+}
+function passed(o){
+ if(o.struck!==undefined||g.boost||g.fly||g.shield||g.immune||g.flip)return;
+ const x=o.to??o.x,dist=Math.abs(x-g.pos);
+ if(o.k==='dudu'&&dist>.55){g.dodges++;earn('dodge')}
+ const late=dist<.51&&(vault.has(o.k)?g.t-g.jumpAt<.34:(o.k==='duck'||o.k==='cable')&&g.t-g.duckAt<.30);
+ const skim=Math.abs(x-g.fromLane)<.5&&g.t-g.moveAt<.28&&dist>.5;
+ if((!late&&!skim)||o.z===g.scoredRow)return;
+ g.scoredRow=o.z;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.perfects++;
+ g.points+=100*g.mult;escapeBy(2.5);burst(10,'gold',.48);tone(780,1520,.24);
+ if(g.combo%10===0){
+   g.fever=RUSH;g.boost=RUSH;chime();earn('perfect');announce('十连完美 · 狂热冲刺',1.15)
+ }else announce('完美 ×'+g.combo,.55)
+}
