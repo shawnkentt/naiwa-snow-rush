@@ -8,6 +8,21 @@ function resize(){
 }
 resize();addEventListener('resize',resize);
 function loadImg(src){let im=new Image;im.src=src;return im}
+const bullImage=loadImg('niulai.jpeg');
+let bull;
+const niuReady=bullImage.decode().then(()=>{
+ bull=surface(464,754,c=>{
+   c.drawImage(bullImage,94,401,464,754,0,0,464,754);
+   const im=c.getImageData(0,0,464,754),a=im.data;
+   for(let i=0;i<a.length;i+=4){
+     const x=i/4%464,y=Math.floor(i/1856);
+     const color=Math.max(a[i],a[i+1],a[i+2])-Math.min(a[i],a[i+1],a[i+2]);
+     if((x-233)**2/7000+(y-229)**2/3500<1)continue;
+     a[i+3]=255*clamp(Math.max((color-13)/18,(205-a[i])/38))
+   }
+   c.putImageData(im,0,0)
+ })
+});
 const alps=loadImg('alps.webp'),frames=[];
 function surface(w,h,draw){let a=document.createElement('canvas');a.width=w;a.height=h;brush=a.getContext('2d');draw(brush);brush=ctx;return a}
 // Select the pose inside each supplied screenshot and key out the neutral backdrop when loading.
@@ -244,7 +259,12 @@ function obstacle(o,z,t){
  }else if(pets[k]){star(x,y-l*.34,l*.2,'#ffad26')
  }else if(isPower(k)){
    dot(x,y,l*.19,'#37629b50',l*.047);
-   medal(k,x,y-l*(.48+.053*Math.sin(4*t)),l,t)
+   if(k==='fly'&&bull){
+     ctx.translate(x,y-l*(.09+.047*Math.sin(5*t)));ctx.scale(l/200,l/200);
+     dot(0,-71,86,'#51eaff55');wingPack(t);
+     ctx.shadowColor='#eeffff';ctx.shadowBlur=7;
+     ctx.drawImage(bull,-48,-156,96,156);star(56,-132,13,'#fff')
+   }else medal(k,x,y-l*(.48+.053*Math.sin(4*t)),l,t)
  }else if(k==='coin'){
    const height=g.fly?Math.max(o.h,g.alt*P/L+.32):o.h;
    dot(x,y,l*.11,'#4175af44',l*.023);
@@ -283,10 +303,19 @@ function player(g,t){
  let halo=ctx.createRadialGradient(x,y-P*.5,P*.13,x,y-P*.5,P*.96);halo.addColorStop(0,'#fff484e6');halo.addColorStop(1,'#ffb40000');dot(x,y-P*.5,P*.96,halo)
  }
  ctx.save();ctx.translate(x,y-P*.41);ctx.rotate(spin+(g.dir-g.pos)*.26+(g.air?-.17*side:Math.sin(t*4)*.036));ctx.translate(0,P*.41);
- if(riding('bean'))ctx.scale(.77,.77);let s=P/200;ctx.scale(s,s);if(g.fly)wingPack(t);
+ if(riding('bean'))ctx.scale(.77,.77);let s=P/200;ctx.scale(s,s);
+ if(g.fly&&bull){
+   const fit=Math.min(1,H*.326/(P*(g.rides.length?1.92:1.6)));ctx.scale(fit,fit);
+   const bob=4*Math.sin(t*8);
+   ctx.translate(0,12+bob);wingPack(t);
+   ctx.drawImage(bull,-60,-183,120,195);
+   ctx.translate(0,-151);ctx.scale(.78,.78)
+ }else{
+ if(g.fly)wingPack(t);
  path('M-116-17Q-113 7-76 9H81Q115 9 120-19Q109-29 89-22L-94-23Q-112-26-116-17','#93213e');
  path('M-116-20Q-101 0-78 0H77Q110 1 120-23Q100-28 88-23Q0-12-93-23Q-113-29-116-20',grad(0,-24,0,2,'#ffe290',wardrobe[outfit][2]),'#981640',2);
  path('M-94-20L-80-3M-80-20L-66-3',null,'#fffdce',6);star(94,-14,8,'#fff');
+ }
  ctx.scale(1/s,1/s);
  // Each new companion slides under the rest of the stack.
  const count=g.rides.length;

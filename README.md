@@ -24,4 +24,6 @@
 - 飞行与碰撞语音见 [BUWANNAB/naiwa 素材说明](https://github.com/BUWANNAB/naiwa/blob/main/ASSETS_NOTICE.md)。
 - 肥嘟嘟登场配音来自 [XIANG5556/fat-dudu-effect-extension](https://github.com/XIANG5556/fat-dudu-effect-extension)，去除尾部静音并转为 WAV。
 
+- 牛来拾取语音来自 [kizzhang/niulai](https://github.com/kizzhang/niulai/blob/HEAD/ASSET-NOTICE.md)，角色图来自玩家提供的参考图。
+
 本项目用于非商业游戏体验。各项第三方素材的权利归原权利人所有。
