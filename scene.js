@@ -330,6 +330,7 @@ function render(g){
  for(let i=19;i>=0;i--)scenery(i*5-mod(d,5),d);
  weather(g);
  for(let i=g.items.length-1;i>=0;i--){let o=g.items[i],z=o.z-d;
+  if(o.k==="rear")continue;
   if(o.gone||z>94||z< -10)continue;
   if(z<0&&OBSTACLES.has(o.k))continue;
   obstacle(o,z,t)
@@ -343,12 +344,14 @@ function render(g){
    ctx.rotate(lost.side*TAU*u*.7);
    const pet=animals[lost.k];if(pet)ctx.drawImage(pet,-h/2,-h/2,h,h);ctx.restore()
  }
+ for(const o of g.items)if(o.k==='rear'&&o.locked&&o.z<d)rearCar(o);
  windScreen(g,danger);player(g,t);
  // Draw passed rails in front of the board so the rider passes underneath gates.
  for(let i=g.items.length-1;i>=0;i--){
    let o=g.items[i],z=o.z-d;
-   if(!o.gone&&z<0&&OBSTACLES.has(o.k))obstacle(o,z,t)
+   if(o.k!=="rear"&&!o.gone&&z<0&&OBSTACLES.has(o.k))obstacle(o,z,t)
  }
+ for(const o of g.items)if(o.k==='rear'&&o.locked&&o.z>=d)rearCar(o);
  drawPulls(g);snow(t,true);
  if(g.boost>0||g.flip){
  for(let [u,v,r] of flakes.slice(0,38)){
@@ -356,6 +359,7 @@ function render(g){
  ctx.strokeStyle='#ffffffa8';ctx.lineWidth=r*4;ctx.beginPath();ctx.moveTo(W/2+xx*(.38+k),H/2+yy*(.38+k));ctx.lineTo(W/2+xx*(.48+k),H/2+yy*(.48+k));ctx.stroke()
  }}
  if(g.chasing)avalanche(g);
+ for(const o of g.items)if(o.k==='rear'&&o.locked)rearBubble(o);
  if(g.shake>0)box(0,0,W,H,'rgba(255,65,45,'+g.shake*.45+')');
  ctx.restore()
 }

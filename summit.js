@@ -64,7 +64,7 @@ function alertMark(l,dir){
 }
 function drawHazard(o,z,t,x,y,l){
  const k=o.k,left=z/courseSpeed(o.z);
- if(z>0&&left<2.4){
+ if(z>0&&left<2.4&&(o.to===undefined||o.locked)){
    const dest=o.to??o.x;
    cStrip(z+1.35,Math.max(-.2,z-Math.min(z,5)),dest-.44,dest+.44,'rgba(255,35,67,'+(.28+.09*Math.sin(t*10))+')');
    if(o.to!==undefined&&o.x!==o.to){
@@ -207,5 +207,82 @@ function formation(x,y,t){
      star(141*Math.cos(a),-110+124*Math.sin(a),11+4*Math.sin(t*9+j),'#ffdb32')
    }
  }
+ ctx.restore()
+}
+
+// The row stores the overtaking point. Negative depth starts below the board.
+const runaway=surface(300,240,c=>{
+ for(const x of [19,217])box(x,148,64,90,'#122343',16);
+ box(20,5,260,201,'#862138',40);
+ box(25,3,250,188,grad(0,0,0,192,'#ffcc4c','#ff4621','#c11f28'),36);
+ box(42,27,216,90,'#182544',20);
+ box(50,34,200,73,grad(0,30,0,110,'#77e0ff','#173b66'),15);
+ path('M74 39H119L77 100H56Z M135 39H153L111 100H93Z','#fff4');
+ box(8,135,284,71,'#be2325',16);
+ for(const x of [17,204]){
+   box(x,145,79,37,'#691633',9);box(x+5,149,69,26,'#ff3042',6);
+   box(x+9,153,61,9,'#ffecae',4)
+ }
+ box(100,146,100,43,'#ffda55',6);c.fillStyle='#402241';c.font='900 29px sans-serif';c.textAlign='center';c.fillText('失控',150,178);
+ box(6,195,288,22,'#233957',10);
+ for(let i=0;i<9;i++)path('M'+(23+i*31)+' 197h13l-10 17h-13Z','#ffcb3c')
+});
+function rearProjection(delta,eta,lane){
+ const depth=delta<0?-Math.min(6,eta*8):delta*.83;
+ const [x,y,l]=project(depth,lane);
+ return [x,y+(eta>0?H*.02*depth*depth:0),l]
+}
+function rearCar(o){
+ const delta=g.d-o.z,eta=-delta/courseSpeed(o.z);
+ ctx.save();
+ if(delta<0){
+   const X=W/2+L*o.x,Y=feet+H*.07;
+   cStrip(7,-4,o.x-.43,o.x+.43,'rgba(253,44,25,'+(.27+.11*Math.cos(g.t*18))+')');
+   const size=Math.min(L*.85,130);
+   const y=feet-P*1.24;
+   box(X-size*.5,y-size*.2,size,size*.36,'#af1727',10);
+   ctx.fillStyle='white';ctx.textAlign='center';ctx.font='900 '+size*.158+'px sans-serif';ctx.fillText('后车来袭',X,y+size*.035);
+   for(let j=0;j<3;j++){
+     let b=Y-(j+mod(g.t*4,1))*L*.135;
+     path('M'+(X-L*.16)+' '+b+'l'+L*.16+' '+(-L*.09)+' '+L*.16+' '+L*.09,null,'#fff',L*.042)
+   }
+ }
+ if(eta<.62){
+   const [x,base,l]=rearProjection(delta,eta,o.x);
+   ctx.globalAlpha=clamp((70-delta)/34);
+   dot(x,base,l*.45,'#102c5360',l*.086);
+   drawTex(runaway,x,base,l*.86);
+   for(const side of [-1,1]){
+     dot(x+side*l*.27,base-l*.226,l*.113,'rgba(255,33,12,'+(.4+.32*Math.sin(g.t*23))+')',l*.065);
+     if(delta>0)dot(x+side*l*.27,base+l*.04,l*.12,'#fff9',l*.063)
+   }
+ }
+ ctx.restore()
+}
+
+// Draw after snow and rider so the one-line caption stays legible during a pass.
+function rearBubble(o){
+ const delta=g.d-o.z,eta=-delta/courseSpeed(o.z);
+ if(eta>.57||delta>=64)return;
+ const [x,y,l]=rearProjection(delta,eta,o.x);
+ const line='你有这么好的车为什么不早点告诉我';
+ ctx.save();
+ ctx.globalAlpha=clamp((.57-eta)/.12)*clamp((64-delta)/18);
+ const font=clamp(Math.min(W*.042,H*.039),12,21);
+ ctx.font='900 '+font+'px "PingFang SC","Microsoft YaHei",sans-serif';
+ const w=Math.min(W-28,ctx.measureText(line).width+font*1.65),h=font*1.95;
+ const space=l*.45+w/2+14;
+ const side=x+space+w/2<W-14?1:x-space-w/2>14?-1:0;
+ const X=clamp(x+side*space,w/2+14,W-w/2-14);
+ const Y=clamp(y-(side?l*.43:l*.71+h*.5+12),H*.29,feet-P*(side?.52:1.49)-h/2);
+ const navy='#122d52',cream='#fff7d1';
+ box(X-w/2-2,Y-h/2-2,w+4,h+7,navy,h*.43);
+ box(X-w/2,Y-h/2,w,h,cream,h*.4);
+ const tx=side?X-side*w/2:clamp(x,X-w/2+h*.55,X+w/2-h*.55);
+ ctx.save();ctx.translate(tx,side?Y:Y+h/2);ctx.rotate(side*Math.PI/2);
+ path('M-10 -1L0 14 10 -1',navy);
+ path('M-9 -3L0 9 9 -3',cream);ctx.restore();
+ ctx.fillStyle=navy;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText(line,X,Y+1,w-font*1.15);
  ctx.restore()
 }

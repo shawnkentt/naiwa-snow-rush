@@ -122,7 +122,10 @@ function populate(){
  if(type===g.previous&&['jump','duck','man','mix'].includes(type))type=type==='mix'?'man':'mix';
  g.previous=type;
  const lanes=[-1,0,1];
- if(hazards[type]&&!['jump','duck','man'].includes(type)){
+ if(type==='rear'){
+   add('rear',z,lane);
+   gap=Math.max(gap,v*1.45)
+ }else if(hazards[type]&&!['jump','duck','man'].includes(type)){
    if(weave&&i%10===6)g.entrySide=lane===0?pick([-1,1]):-lane;
    lane=specialRow(type,z,v,weave?g.entrySide*(7-i%10):undefined);
    if(type==='pit'&&z>1200)gap=Math.max(gap,v*1.96);
@@ -142,7 +145,7 @@ function populate(){
  if(type==='jump'){for(let j=-2;j<3;j++)add('coin',z+j*.18*v,lane,.29+.79*(1-(j*.36)**2))}
  else trail(z-8,lane,5,4)
  }
- if(type!=='pit'||z<=1200)placeReward(z,gap,type,lane);
+ if(type!=='rear'&&(type!=='pit'||z<=1200))placeReward(z,gap,type,lane);
  g.last=lane;g.next+=gap;
  }
  g.items.sort((a,b)=>a.z-b.z)
@@ -346,7 +349,7 @@ function updatePulls(dt){
 // Clip the movement segment against each object's depth, lane span and clearance.
 // A safe first sample must never retire a rail while the board still overlaps it.
 function contact(o,prev){
- const front=.62,back=.93;
+ const front=o.k==='rear'?1.45:.62,back=o.k==='rear'?1.75:.93;
  let a=0,b=1;
  function slab(from,to,lo,hi){
    const delta=to-from;
@@ -368,6 +371,12 @@ function resolveItems(prev){
    if(z>Math.max(8,g.speed*.42))break;
    if(o.done||o.gone)continue;
    if(OBSTACLES.has(o.k)){
+     if(o.k==='rear'){
+       if(!o.locked||z>1.45)continue;
+       if(prev.d>o.z+1.75){o.done=true;continue}
+       if(contact(o,prev)){o.done=true;hit(o.k);if(mode!=='play')return}
+       continue
+     }
      if(z>.62)continue;
      if(prev.d>o.z+.93){o.done=true;passed(o);continue}
      if(g.fly||g.shield||g.flip||g.boost||g.immune){
@@ -415,7 +424,7 @@ function update(dt){
  }
  for(let p of g.fx){p.life-=dt;p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*P*3}
  g.fx=g.fx.filter(p=>p.life>0);
- g.items=g.items.filter(o=>o.z>g.d-10&&!o.gone);if(g.next<g.d+112)populate();
+ g.items=g.items.filter(o=>o.z>g.d-(o.k==='rear'?70:10)&&!o.gone);if(g.next<g.d+112)populate();
  updatePulls(dt);resolveItems(prev);if(mode==='play')capture(false)
 }
 function label(id,v){if($(id).textContent!==String(v))$(id).textContent=v}

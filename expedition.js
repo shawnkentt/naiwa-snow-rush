@@ -2,7 +2,7 @@
 const zones=['晴雪山麓','蓝冰湖','雪松峡谷','晚霞小镇','极光山口','白风暴'];
 const pets={dog:'奶狗',egg:'奶蛋',cat:'奶猫',bunny:'奶兔',hen:'奶鸡',mouse:'奶鼠',bean:'奶豆',fish:'奶鱼',puff:'奶屁'};
 const skills=['每 12 秒冲刺','能挡两次撞击','吸附邻道星币','空中再跳一次','按住上滑或跳跃键滑翔','星币翻倍','缩小身体和碰撞范围','冰面提速，换道更稳','上场时喷气冲刺'];
-const hazards={jump:'木栏',duck:'横杆',man:'雪人',dudu:'肥嘟嘟',deer:'驯鹿',car:'雪地车',ball:'滚雪球',cable:'低空缆车',pine:'倒松',hole:'碎冰',pit:'断崖'};
+const hazards={rear:'失控车',jump:'木栏',duck:'横杆',man:'雪人',dudu:'肥嘟嘟',deer:'驯鹿',car:'雪地车',ball:'滚雪球',cable:'低空缆车',pine:'倒松',hole:'碎冰',pit:'断崖'};
 const vault=new Set(['jump','pine','hole','pit']),moving=new Set(['deer','car','cable','dudu']);
 const riding=k=>g.rides.includes(k);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -10,7 +10,7 @@ function shuffle(list){let out=[];while(list.length)out.push(...list.splice(Math
 function expedition(){
  return {seed:Math.random()*500,stage:0,petBag:[],dogAt:0,eggHp:0,usedHop:false,hopBase:0,iceVel:0,
   fusion:'',fuseTime:0,zoom:0,combo:0,maxCombo:0,perfects:0,points:0,mult:1,fever:0,
-  peril:false,scream:0,beat:0,closeCalls:0,lost:[],lastHit:'',lastHitT:-10,reason:'',duduVoice:-30,dodges:0,
+  peril:false,scream:0,beat:0,closeCalls:0,lost:[],lastHit:'',lastHitT:-10,reason:'',rearAt:1100,duduVoice:-30,dodges:0,
   medals:[],settled:false,lastFrame:-1,duckAt:-2,jumpAt:-2,moveAt:-2,fromLane:0}
 }
 function zoneAt(d){
@@ -23,6 +23,10 @@ function newPet(){
 }
 function hazardType(z,i,type,weave){
  if(z<340||type==='ramp')return type;
+ if(!weave&&z>=g.rearAt){
+   g.rearAt=z+(g.tuning.slalom?230:320)+Math.random()*100;
+   return 'rear'
+ }
  if(z>=g.duduAt){
    const spacing=g.tuning.slalom?(z>1600?110:175):(z>2000?145:235);
    g.duduAt=z+spacing+Math.random()*95;return 'dudu'
@@ -37,7 +41,7 @@ function specialRow(k,z,v,route){
  if(moving.has(k)){
    let to=pick(blocked),from=to===0?pick([-1,1]):0;
    const other=blocked.find(n=>n!==to);
-   if(g.tuning.slalom&&safe!==0)from=safe;
+   if(from===other||g.tuning.slalom&&safe!==0)from=safe;
    put(k,to,{from,to,x:from});
    if(route!==undefined)put(pick(['man','ball']),other);
    else if(z>(g.tuning.slalom?500:1000))put(pick(['man','jump','duck','ball']),other);
@@ -50,13 +54,33 @@ function specialRow(k,z,v,route){
      trail(z-9,safe,3);trail(z+v*.63,next,3);return next
    }
  }
- trail(z-9,safe,4);return safe
+ const first=g.items.length;trail(z-9,safe,4);
+ if(moving.has(k))for(let j=first;j<g.items.length;j++)g.items[j].guide=z;
+ return safe
 }
 // Mark the destination first. The crossing is finished before the board enters the collision slab.
 function moveObjects(){
  for(const o of g.items){
+   if(o.k==='rear'){
+     const eta=(o.z-g.d)/courseSpeed(o.z);
+     if(!o.locked&&eta<=1.28){
+       o.x=g.dir;o.locked=true;
+       for(const delay of [0,.23])for(const hz of [335,422])tone(hz,hz*.96,.20,.062,'square',delay)
+     }
+     continue
+   }
    if(o.to===undefined)continue;
    const left=(o.z-g.d)/courseSpeed(o.z);
+   if(!o.locked&&left<=1.48){
+     o.locked=true;
+     const target=g.dir;
+     const blocked=g.items.some(b=>b!==o&&b.z===o.z&&OBSTACLES.has(b.k)&&b.x===target);
+     // Keep the second blocker fixed. Redirect only into an available lane.
+     if(!blocked&&target!==o.to){
+       const exit=o.to;o.to=target;
+       for(const coin of g.items)if(coin.guide===o.z)coin.x=exit
+     }
+   }
    const f=clamp((1.48-left)/1.12);
    o.x=o.from+(o.to-o.from)*f*f*(3-2*f);
    if(o.k==='dudu'&&!o.called&&left<2.25){
