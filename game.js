@@ -105,7 +105,7 @@ function muteUI(){
 }
 muteUI();
 $('volume').onclick=()=>{unlock();muted=!muted;if(muted)stopVoice();syncTheme();save('muted',+muted);muteUI();if(!muted)tone(590,890,.2)};
-const TUTORIAL_END=10, FLIGHT_TIME=5, MAGNET_TIME=6, CHARGE=140, WAVE_RANGE=60;
+const TUTORIAL_END=10, FLIGHT_TIME=5, MAGNET_TIME=6, CHARGE=140, WAVE_RANGE=60, RAMP_TIME=1.12;
 const OBSTACLES=new Set(Object.keys(hazards));
 const isPower=k=>k==='fly'||k==='magnet';
 function init(){
@@ -157,8 +157,8 @@ function populate(){
    if(type==='pit'&&z>1200)gap=Math.max(gap,v*1.96);
  }else if(type==='ramp'){
  add('ramp',z,lane);
- for(let j=0;j<7;j++){let p=(j+1)/8;add('coin',z+v*1.56*p,lane,.3+4*p*(1-p)*1.35)}
- gap=Math.max(gap,v*2.34)
+ for(let j=0;j<7;j++){let p=(j+1)/8;add('coin',z-2.35+v*RAMP_TIME*p,lane,.3+4*p*(1-p)*1.35)}
+ gap=Math.max(gap,v*(RAMP_TIME+.68))
  }else if(type==='man'){
  let old=lane;lane=i===2?-1:lanes.filter(a=>a!==old)[Math.floor(randomTrack()*2)];add('man',z,old);
  if(i>=2)add('man',z,lanes.find(a=>a!==lane&&a!==old));
@@ -174,7 +174,7 @@ function populate(){
  if(type!=='rear'&&(type!=='pit'||z<=1200))placeReward(z,gap,type,lane);
  g.last=lane;g.next+=gap;
  }
- coverCourse(first);g.items.sort((a,b)=>a.z-b.z)
+ coverCourse(first);g.items=g.items.filter(o=>!o.skip);g.items.sort((a,b)=>a.z-b.z)
 }
 function show(id,yes){$(id).hidden=!yes}
 function scene(home){
@@ -252,7 +252,7 @@ function burst(num,col='white',up=0){
  }}
 function jump(big=false){
  g.hopBase=0;g.jumpAt=g.t;
- g.turnAt=null;g.duck=0;g.buffer=0;g.flip=big;g.duration=big?1.56:1.04;g.air=g.duration;burst(18);
+ g.turnAt=null;g.duck=0;g.buffer=0;g.flip=big;g.duration=big?RAMP_TIME:1.04;g.air=g.duration;burst(18);
  tone(big?290:240,big?1380:660,.24,.08);if(big&&g.t>=(g.nextRampVoice??0)&&!muted&&ac){
    if(clips.gaga)say('gaga');
    else{
@@ -268,17 +268,21 @@ function action(a){
  if(a==='left'||a==='right'){
  if(g.dir!==(a==='left'?-1:1)){g.moveAt=g.t;g.fromLane=g.pos}
  g.face=a==='left'?-1:1;g.dir=clamp(g.dir+g.face,-1,1);tone(260,90,.15,.05,'triangle');burst(7)
- }else if(g.fly)return;
+ }else if(g.fly&&a!=='down')return;
  else if(a==='up'){
  if(!g.air)jump();
- else if(g.flip&&g.turnAt===null&&g.air>.60){
+ else if(g.flip&&g.turnAt===null&&g.air>.44){
    g.turnAt=g.air;announce('双翻！',g.air);burst(12,'gold',.28);
    tone(420,1440,.32,.10)
  }else if(!g.flip&&riding('bunny')&&!g.usedHop){
    let base=g.alt;jump();g.usedHop=true;g.hopBase=base;announce('二段跳',.45)
  }else if(!g.flip&&g.air<.18)g.buffer=.2
  }else{
- if(g.flip)return;
+ if(g.air||g.fly){
+   if(g.flip)g.until=g.t;
+   g.fly=0;g.turnAt=null;g.hopBase=0;g.land=.30;holding=false;
+   burst(18,'white',.06)
+ }
  g.air=0;g.alt=0;g.flip=false;g.buffer=0;g.duckAt=g.t;g.usedHop=false;g.duck=.92;burst(12);tone(310,75,.18,.11);laugh('duck')
  }
 }

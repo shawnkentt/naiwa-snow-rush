@@ -97,8 +97,8 @@ function forkRows(base,risk){
    const others=[-1,0,1].filter(x=>x!==lane);
    const action=i%2?'duck':'jump';
    add(action,z,lane);
-   add(['ball','man'][(i+seed)%2],z,others[(i+seed)%2]);
-   add(risk?(i%2?'ball':'man'):types[(i+seed)%types.length],z,others[1-(i+seed)%2]);
+   add(['ball','man'][(i+seed)%2],z+(i%2?7:0),others[(i+seed)%2]);
+   if(risk||i%2===0)add(risk?(i%2?'ball':'man'):types[(i+seed)%types.length],z+(i%3===0?6:0),others[1-(i+seed)%2]);
    for(let j=-3;j<=1;j++)add('coin',z+4*j,lane,.29+(action==='jump'?Math.max(0,1-j*j*.14):0))
  }
  g.items.sort((a,b)=>a.z-b.z)
@@ -361,15 +361,22 @@ function coverCourse(first){
    for(let i=1;i<steps;i++){
      const at=prev+i*gap/steps;
      if(pending&&at>pending[0]&&at<pending[1])continue;
-     add('jump',at,-1);add('duck',at,0);add(i%2?'pine':'duck',at,1)
+     const side=randomTrack()<.5?-1:1;
+     add(i%2?'pine':'duck',at,side);
+     if(randomTrack()<.74)add('jump',at+7,-side)
    }
    if(z>prev)g.lastGate=z;
-   const mover=row.find(o=>o.to!==undefined);
-   for(const x of [-1,0,1]){
-     if(row.some(o=>(o.to??o.x)===x))continue;
-     const kind=row.some(o=>o.k==='ramp')&&x===1?'jump':'duck';
-     g.items.push({k:kind,x,z,gate:true,follow:!!mover})
-   }
+   // Preserve the lane chosen by the coin trail and moving opponents' timing.
+   if(row.length<2||row.some(o=>o.to!==undefined||o.k==='ramp'||o.k==='pit'))continue;
+   const style=randomTrack();
+   if(style<.30)continue;
+   const guided=g.items.find(o=>o.k==='coin'&&Math.abs(o.z-z)<2)?.x;
+   const sides=row.filter(o=>o.x!==guided);
+   if(!sides.length)continue;
+   const edge=sides[Math.floor(randomTrack()*sides.length)];
+   if(style<.55&&row.length===3)edge.skip=true;
+   else edge.z+=6+randomTrack()*4
+
  }
 }
 let themeSource;
